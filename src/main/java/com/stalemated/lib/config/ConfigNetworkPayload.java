@@ -10,7 +10,10 @@ import com.stalemated.lib.config.network.SyncMode;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import static com.stalemated.lib.SLib.LOGGER;
 
@@ -44,15 +47,28 @@ final class ConfigNetworkPayload {
         return "{\"" + CAN_CHANGE_OVERRIDES + "\":" + canChangeOverrides + ",\"" + OPTIONS + "\":" + options + "}";
     }
 
-    public static ServerConfigMessage readServerConfig(FriendlyByteBuf buf) {
-        JsonObject message = JsonParser.parseString(buf.readUtf(MAX_PAYLOAD_BYTES)).getAsJsonObject();
+    public static Optional<ServerConfigMessage> readServerConfig(FriendlyByteBuf buf) {
+        return readObject(buf, MAX_PAYLOAD_BYTES).flatMap(ConfigNetworkPayload::serverConfigOf);
+    }
+
+    private static Optional<ServerConfigMessage> serverConfigOf(JsonObject message) {
         if (!(message.get(OPTIONS) instanceof JsonObject options)
                 || !(message.get(CAN_CHANGE_OVERRIDES) instanceof JsonPrimitive canChange)
                 || !canChange.isBoolean()) {
-            throw new IllegalArgumentException("Server config message needs '" + OPTIONS + "' as an object and '"
-                    + CAN_CHANGE_OVERRIDES + "' as a boolean, got keys " + message.keySet());
+            LOGGER.warn("Ignored a server config message without '{}' as an object and '{}' as a boolean, got keys {}",
+                    OPTIONS, CAN_CHANGE_OVERRIDES, message.keySet());
+            return Optional.empty();
         }
-        return new ServerConfigMessage(options, canChange.getAsBoolean());
+        return Optional.of(new ServerConfigMessage(options, canChange.getAsBoolean()));
+    }
+
+    public static Optional<JsonObject> readObject(FriendlyByteBuf buf, int maxLength) {
+        try {
+            return Optional.of(JsonParser.parseString(buf.readUtf(maxLength)).getAsJsonObject());
+        } catch (RuntimeException e) {
+            LOGGER.warn("Ignored a config packet that is not a JSON object of at most {} bytes: {}", maxLength, e.toString());
+            return Optional.empty();
+        }
     }
 
     /**
@@ -93,72 +109,49 @@ final class ConfigNetworkPayload {
         return buf;
     }
 
-    /**
-     * Deserializes a JSON string payload and safely applies clamped values to the target instance.
-     * <p>
-     * This method expects a flat JSON object where keys are dot-separated paths
-     * (e.g., {@code {"combat.attackSpeed": 1.6}}). It reads them directly via the {@link OptionTree}
-     * hash map, bypassing expensive recursive JSON parsing.
-     *
-     * @param json The raw flat JSON payload received.
-     * @param tree The option schema tree.
-     * @param acceptedMode The only sync mode this payload is allowed to change.
-     * @param targetInstance The target config POJO to update.
-     */
-    public static void applyFromJson(String json, OptionTree tree, SyncMode acceptedMode, Object targetInstance) {
-        JsonObject jsonObject;
-        try {
-            jsonObject = JsonParser.parseString(json).getAsJsonObject();
-        } catch (RuntimeException e) {
-            LOGGER.error("Ignoring config sync payload of {} chars that is not a JSON object: {}", json.length(), e.getMessage());
-            return;
+    public static List<OptionChange> changesIn(JsonObject options, OptionTree tree, SyncMode acceptedMode, Object current) {
+        List<OptionChange> changes = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : options.entrySet()) {
+            changeOf(entry.getKey(), entry.getValue(), tree, acceptedMode, current).ifPresent(changes::add);
         }
-        apply(jsonObject, tree, acceptedMode, targetInstance);
+        return changes;
     }
 
-    public static void apply(JsonObject options, OptionTree tree, SyncMode acceptedMode, Object targetInstance) {
-        for (String key : options.keySet()) {
-            applySingleOption(key, options.get(key), tree, acceptedMode, targetInstance);
-        }
+    public static boolean apply(JsonObject options, OptionTree tree, SyncMode acceptedMode, Object target) {
+        List<OptionChange> changes = changesIn(options, tree, acceptedMode, target);
+        changes.forEach(change -> change.option().setValue(target, change.clampedValue()));
+        return !changes.isEmpty();
     }
 
-    /**
-     * Reads a config payload from a packet buffer and safely applies clamped values.
-     *
-     * @param buf The incoming packet buffer.
-     * @param maxLength The largest payload accepted from the sender, {@link #MAX_PAYLOAD_BYTES} for the server
-     * and {@link #MAX_SERVER_BOUND_BYTES} for clients.
-     * @param tree The option schema tree.
-     * @param acceptedMode The only sync mode this payload is allowed to change.
-     * @param targetInstance The target config POJO to update.
-     */
-    public static void readAndApply(FriendlyByteBuf buf, int maxLength, OptionTree tree, SyncMode acceptedMode, Object targetInstance) {
-        applyFromJson(buf.readUtf(maxLength), tree, acceptedMode, targetInstance);
-    }
-
-    private static void put(JsonObject payload, OptionInfo option, Object value, Gson gson) {
-        payload.add(option.getKey(), gson.toJsonTree(value));
-    }
-
-    private static void applySingleOption(String key, JsonElement elem, OptionTree tree, SyncMode acceptedMode, Object targetInstance) {
+    private static Optional<OptionChange> changeOf(String key, JsonElement value, OptionTree tree, SyncMode acceptedMode, Object current) {
         OptionInfo option = tree.get(key);
 
         if (option == null) {
             LOGGER.debug("Skipping unknown config key received over network: {}", key);
-            return;
+            return Optional.empty();
         }
 
         if (option.getSyncMode() != acceptedMode) {
             LOGGER.warn("Rejected remote change to '{}': it is a {} option and this payload only carries {} options", key, option.getSyncMode(), acceptedMode);
-            return;
+            return Optional.empty();
+        }
+
+        if (value.isJsonNull() && option.defaultCopy() != null) {
+            LOGGER.warn("Rejected remote null for '{}': only an option whose default is null accepts null", key);
+            return Optional.empty();
         }
 
         try {
-            Object rawValue = tree.gson().fromJson(elem.toString(), option.genericType());
-            Object clampedValue = option.clampValue(rawValue);
-            option.setValue(targetInstance, clampedValue);
+            Object clamped = option.clampValue(tree.gson().fromJson(value.toString(), option.genericType()));
+            if (tree.sameValue(option.getValue(current), clamped)) return Optional.empty();
+            return Optional.of(new OptionChange(option, clamped));
         } catch (RuntimeException e) {
-            LOGGER.warn("Received malformed data for option '{}': {}", key, e.getMessage());
+            LOGGER.warn("Rejected remote value {} for '{}': {}", value, key, e.getMessage());
+            return Optional.empty();
         }
+    }
+
+    private static void put(JsonObject payload, OptionInfo option, Object value, Gson gson) {
+        payload.add(option.getKey(), gson.toJsonTree(value, option.genericType()));
     }
 }

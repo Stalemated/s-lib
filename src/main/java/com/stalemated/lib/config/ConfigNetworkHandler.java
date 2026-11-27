@@ -1,5 +1,6 @@
 package com.stalemated.lib.config;
 
+import com.google.gson.JsonObject;
 import com.stalemated.lib.config.internal.OptionChange;
 import com.stalemated.lib.config.network.ConnectionState;
 import com.stalemated.lib.config.network.SyncMode;
@@ -12,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import static com.stalemated.lib.SLib.LOGGER;
@@ -52,12 +54,15 @@ final class ConfigNetworkHandler<T> {
         if (state == ConnectionState.SINGLEPLAYER) {
             return; // Ignore network loopback in singleplayer
         }
-        ConfigNetworkPayload.ServerConfigMessage message = ConfigNetworkPayload.readServerConfig(buf);
+        ConfigNetworkPayload.readServerConfig(buf).ifPresent(message -> acceptServerConfig(message, state));
+    }
+
+    private void acceptServerConfig(ConfigNetworkPayload.ServerConfigMessage message, ConnectionState previousState) {
         T serverConfig = manager.cloneConfig(manager.local());
         ConfigNetworkPayload.apply(message.options(), manager.getOptionTree(), SyncMode.OVERRIDE_CLIENT, serverConfig);
         manager.acceptServerConfig(serverConfig, message.canChangeOverrides());
 
-        if (state != ConnectionState.MULTIPLAYER_MODDED && manager.getOptionTree().hasOptionsSyncedAs(SyncMode.INFORM_SERVER)) {
+        if (previousState != ConnectionState.MULTIPLAYER_MODDED && manager.getOptionTree().hasOptionsSyncedAs(SyncMode.INFORM_SERVER)) {
             sendInformToServer();
         }
     }
@@ -78,10 +83,23 @@ final class ConfigNetworkHandler<T> {
             return;
         }
 
-        if (!transport.isSingleplayerOwner(player)) {
-            ConfigNetworkPayload.readAndApply(buf, ConfigNetworkPayload.MAX_SERVER_BOUND_BYTES, manager.getOptionTree(), SyncMode.OVERRIDE_CLIENT, manager.local());
-            saveRemoteChange(player);
+        if (transport.isSingleplayerOwner(player)) {
+            broadcastServerConfig();
+            return;
         }
+        ConfigNetworkPayload.readObject(buf, ConfigNetworkPayload.MAX_SERVER_BOUND_BYTES)
+                .ifPresent(options -> applyRemoteChanges(player, options));
+    }
+
+    private void applyRemoteChanges(ServerPlayer player, JsonObject options) {
+        T local = manager.local();
+        List<OptionChange> changes = ConfigNetworkPayload.changesIn(options, manager.getOptionTree(), SyncMode.OVERRIDE_CLIENT, local);
+        if (changes.isEmpty()) {
+            sendConfigToPlayer(player);
+            return;
+        }
+        changes.forEach(change -> change.option().setValue(local, change.clampedValue()));
+        saveRemoteChange(player);
         broadcastServerConfig();
     }
 
@@ -100,12 +118,20 @@ final class ConfigNetworkHandler<T> {
      * @param buf The buffer containing the payload data.
      */
     void handleClientInformPayload(ServerPlayer player, FriendlyByteBuf buf) {
-        manager.acceptInformedConfig(player, informedConfig(buf));
+        if (!manager.getOptionTree().hasOptionsSyncedAs(SyncMode.INFORM_SERVER)) {
+            LOGGER.debug("Ignored an INFORM_SERVER packet for '{}', which has no INFORM_SERVER options", manager.getName());
+            return;
+        }
+        informedConfig(buf).ifPresent(informed -> manager.acceptInformedConfig(player, informed));
     }
 
-    T informedConfig(FriendlyByteBuf buf) {
+    Optional<T> informedConfig(FriendlyByteBuf buf) {
+        return ConfigNetworkPayload.readObject(buf, ConfigNetworkPayload.MAX_SERVER_BOUND_BYTES).map(this::informedConfigOf);
+    }
+
+    private T informedConfigOf(JsonObject options) {
         T informed = manager.cloneConfig(manager.local());
-        ConfigNetworkPayload.readAndApply(buf, ConfigNetworkPayload.MAX_SERVER_BOUND_BYTES, manager.getOptionTree(), SyncMode.INFORM_SERVER, informed);
+        ConfigNetworkPayload.apply(options, manager.getOptionTree(), SyncMode.INFORM_SERVER, informed);
         return informed;
     }
 
