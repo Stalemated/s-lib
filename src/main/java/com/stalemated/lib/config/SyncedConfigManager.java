@@ -45,6 +45,7 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
     private volatile SyncView<T> view = new SyncView<>(ConnectionState.DISCONNECTED, null, true);
 
     private final ConfigNetworkHandler<T> networkHandler;
+    private final RegistryHooks registryHooks = new RegistryHooks();
 
     SyncedConfigManager(LocalConfigManager<T> localManager, ResourceLocation syncChannel, Predicate<ServerPlayer> serverPermissionCheck, ConfigTransport transport) {
         this.localManager = localManager;
@@ -63,10 +64,22 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
      *                               another receiver is registered on one of its channels
      */
     public void register() {
-        localManager.registerClaimedBy(() -> {
-            ConfigRegistry.claimFileAndChannel(new RegistryHooks(), getConfigPath(), syncChannel);
+        localManager.registerClaimedBy(this::claimFileChannelAndReceivers, this::releaseFileChannelAndReceivers);
+    }
+
+    private void claimFileChannelAndReceivers() {
+        ConfigRegistry.claimFileAndChannel(registryHooks, getConfigPath(), syncChannel);
+        try {
             networkHandler.registerReceivers();
-        });
+        } catch (RuntimeException e) {
+            ConfigRegistry.release(registryHooks, getConfigPath(), syncChannel);
+            throw e;
+        }
+    }
+
+    private void releaseFileChannelAndReceivers() {
+        networkHandler.unregisterReceivers();
+        ConfigRegistry.release(registryHooks, getConfigPath(), syncChannel);
     }
 
     @Override

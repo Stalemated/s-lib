@@ -128,16 +128,22 @@ public final class LocalConfigManager<T> implements ConfigManager<T> {
      *                               registered config already uses the same file
      */
     public void register() {
-        registerClaimedBy(() -> ConfigRegistry.claimFile(this, getConfigPath()));
+        registerClaimedBy(() -> ConfigRegistry.claimFile(this, getConfigPath()), () -> ConfigRegistry.release(this, getConfigPath()));
     }
 
-    void registerClaimedBy(Runnable claim) {
+    void registerClaimedBy(Runnable claim, Runnable release) {
         if (registered) {
             throw new IllegalStateException("Config '" + getName() + "' is already registered");
         }
         claim.run();
         registered = true;
-        load();
+        try {
+            load();
+        } catch (RuntimeException e) {
+            registered = false;
+            release.run();
+            throw e;
+        }
     }
 
     /**

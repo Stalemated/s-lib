@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,26 +21,41 @@ import static com.stalemated.lib.SLib.LOGGER;
 
 final class ConfigNetworkHandler<T> {
 
+    private record Receiver(Runnable register, Runnable unregister) {}
+
     private final SyncedConfigManager<T> manager;
     private final SyncChannels channels;
     private final ConfigTransport transport;
+    private final List<Receiver> receivers;
 
     ConfigNetworkHandler(SyncedConfigManager<T> manager, SyncChannels channels, ConfigTransport transport) {
         this.manager = manager;
         this.channels = channels;
         this.transport = transport;
+        this.receivers = List.of(
+                new Receiver(() -> transport.registerClientReceiver(channels.serverConfig(), this::handleServerConfigPayload),
+                        () -> transport.unregisterClientReceiver(channels.serverConfig())),
+                new Receiver(() -> transport.registerServerReceiver(channels.clientOverride(), this::handleClientOverridePayload),
+                        () -> transport.unregisterServerReceiver(channels.clientOverride())),
+                new Receiver(() -> transport.registerServerReceiver(channels.clientInform(), this::handleClientInformPayload),
+                        () -> transport.unregisterServerReceiver(channels.clientInform())));
     }
 
     void registerReceivers() {
-        transport.registerClientReceiver(channels.serverConfig(), this::handleServerConfigPayload);
-        transport.registerServerReceiver(channels.clientOverride(), this::handleClientOverridePayload);
-        transport.registerServerReceiver(channels.clientInform(), this::handleClientInformPayload);
+        List<Receiver> registered = new ArrayList<>();
+        try {
+            for (Receiver receiver : receivers) {
+                receiver.register().run();
+                registered.add(receiver);
+            }
+        } catch (RuntimeException e) {
+            registered.forEach(receiver -> receiver.unregister().run());
+            throw e;
+        }
     }
 
     void unregisterReceivers() {
-        transport.unregisterClientReceiver(channels.serverConfig());
-        transport.unregisterServerReceiver(channels.clientOverride());
-        transport.unregisterServerReceiver(channels.clientInform());
+        receivers.forEach(receiver -> receiver.unregister().run());
     }
 
     /**

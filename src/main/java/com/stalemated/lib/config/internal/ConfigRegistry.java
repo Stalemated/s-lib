@@ -53,6 +53,15 @@ public final class ConfigRegistry {
         CHANNELS.put(channel, synced);
     }
 
+    public static synchronized void release(ConfigManager<?> manager, Path configPath) {
+        FILES.remove(fileOf(configPath), manager);
+    }
+
+    public static synchronized void release(SyncedConfigHooks synced, Path configPath, ResourceLocation channel) {
+        FILES.remove(fileOf(configPath), synced.manager());
+        CHANNELS.remove(channel, synced);
+    }
+
     private static Path fileOf(Path configPath) {
         return configPath.toAbsolutePath().normalize();
     }
