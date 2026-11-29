@@ -7,6 +7,8 @@ import blue.endless.jankson.JsonObject;
 import blue.endless.jankson.JsonPrimitive;
 import com.stalemated.lib.config.OptionInfo;
 
+import java.util.Map;
+
 final class Json5TreeConverter {
 
     private final Json5KeyLayout layout;
@@ -16,38 +18,54 @@ final class Json5TreeConverter {
     }
 
     JsonObject toJankson(com.google.gson.JsonObject options, CategoryNode root) {
-        return category(options, root);
+        return category("", options, root);
     }
 
-    private JsonElement convert(com.google.gson.JsonElement value, ConfigNode schema) {
+    private JsonElement convert(String path, com.google.gson.JsonElement value, ConfigNode schema) {
         if (value.isJsonNull()) return JsonNull.INSTANCE;
         if (value.isJsonPrimitive()) return primitive(value.getAsJsonPrimitive());
-        if (value.isJsonArray()) return elements(value.getAsJsonArray(), elementSchema(schema));
-        if (schema instanceof CategoryNode category) return category(value.getAsJsonObject(), category);
-        return entries(value.getAsJsonObject(), elementSchema(schema));
+        if (value.isJsonArray()) return elements(path, value.getAsJsonArray(), elementSchema(schema));
+        if (schema instanceof CategoryNode category) return category(path, value.getAsJsonObject(), category);
+        return entries(path, value.getAsJsonObject(), elementSchema(schema));
     }
 
-    private JsonObject category(com.google.gson.JsonObject fields, CategoryNode category) {
+    private JsonObject category(String path, com.google.gson.JsonObject fields, CategoryNode category) {
         JsonObject object = new JsonObject();
         for (ConfigNode child : category.children().values()) {
             String key = layout.jsonName(child.field());
             com.google.gson.JsonElement value = fields.get(key);
             if (value != null) {
-                object.put(Json5String.escape(key), convert(value, child), child.comment());
+                object.put(Json5String.escape(key), convert(Json5KeyLayout.childPath(path, key), value, child), child.comment());
             }
         }
         return object;
     }
 
-    private JsonObject entries(com.google.gson.JsonObject entries, ConfigNode valueSchema) {
+    private JsonObject entries(String path, com.google.gson.JsonObject entries, ConfigNode valueSchema) {
         JsonObject object = new JsonObject();
-        entries.entrySet().forEach(entry -> object.put(Json5String.escape(entry.getKey()), convert(entry.getValue(), valueSchema)));
+        for (Map.Entry<String, com.google.gson.JsonElement> entry : entries.entrySet()) {
+            String key = Json5String.escape(entry.getKey());
+            if (object.containsKey(key)) {
+                throw new IllegalArgumentException("Map '" + path + "' has keys that differ only by case: '" + caseTwinOf(entries, entry.getKey())
+                        + "' and '" + entry.getKey() + "'; a JSON5 file cannot hold both");
+            }
+            object.put(key, convert(Json5KeyLayout.childPath(path, entry.getKey()), entry.getValue(), valueSchema));
+        }
         return object;
     }
 
-    private JsonArray elements(com.google.gson.JsonArray elements, ConfigNode elementSchema) {
+    private static String caseTwinOf(com.google.gson.JsonObject entries, String key) {
+        return entries.keySet().stream()
+                .filter(other -> !other.equals(key) && other.equalsIgnoreCase(key))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No key of the map differs only by case from '" + key + "'"));
+    }
+
+    private JsonArray elements(String path, com.google.gson.JsonArray elements, ConfigNode elementSchema) {
         JsonArray array = new JsonArray();
-        elements.forEach(element -> array.add(convert(element, elementSchema)));
+        for (int i = 0; i < elements.size(); i++) {
+            array.add(convert(Json5KeyLayout.elementPath(path, i), elements.get(i), elementSchema));
+        }
         return array;
     }
 

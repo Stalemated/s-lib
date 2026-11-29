@@ -12,15 +12,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 final class Json5KeyLayout {
 
     private final FieldNamingStrategy namingStrategy;
     private final Map<OptionInfo, List<Key>> optionPaths = new HashMap<>();
-    private final Key root = new Key(List.of());
+    private final Key root;
 
     Json5KeyLayout(OptionTree optionTree, FieldNamingStrategy namingStrategy) {
         this.namingStrategy = namingStrategy;
+        this.root = new Key(List.of(), "", "Config '" + optionTree.getRootClass().getSimpleName() + "'");
 
         for (OptionInfo option : optionTree.all()) {
             List<Key> path = new ArrayList<>();
@@ -77,7 +79,7 @@ final class Json5KeyLayout {
         JsonElement current = json;
         for (Key key : optionPaths.get(option)) {
             if (!(current instanceof JsonObject object)) return null;
-            String present = key.firstNameIn(object);
+            String present = key.presentIn(object.keySet());
             if (present == null) return null;
             if (!present.equals(key.name())) {
                 report.requireMigration();
@@ -92,11 +94,12 @@ final class Json5KeyLayout {
     }
 
     private void reportUnexpectedKeys(String prefix, JsonObject object, Key parent, LoadReport report) {
+        Set<String> present = object.keySet();
         for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
             String path = childPath(prefix, entry.getKey());
-            Key key = parent.children.get(entry.getKey());
+            Key key = parent.childNamed(entry.getKey());
 
-            if (key == null || !entry.getKey().equals(key.firstNameIn(object))) {
+            if (key == null || !entry.getKey().equals(key.presentIn(present))) {
                 report.unknownKey(path, entry.getValue());
             } else if (key.isCategory()) {
                 if (entry.getValue() instanceof JsonObject category) {
@@ -110,10 +113,14 @@ final class Json5KeyLayout {
 
     private static final class Key {
         private final List<String> names;
+        private final String path;
+        private final String description;
         private final Map<String, Key> children = new HashMap<>();
 
-        private Key(List<String> names) {
+        private Key(List<String> names, String path, String description) {
             this.names = names;
+            this.path = path;
+            this.description = description;
         }
 
         private String name() {
@@ -128,14 +135,38 @@ final class Json5KeyLayout {
             Key existing = children.get(childNames.get(0));
             if (existing != null) return existing;
 
-            Key created = new Key(childNames);
+            childNames.forEach(this::requireNoCaseTwin);
+            String childPath = childPath(path, childNames.get(0));
+            Key created = new Key(childNames, childPath, "Category '" + childPath + "'");
             childNames.forEach(name -> children.put(name, created));
             return created;
         }
 
-        private String firstNameIn(JsonObject object) {
+        private void requireNoCaseTwin(String name) {
+            for (String taken : children.keySet()) {
+                if (!taken.equals(name) && taken.equalsIgnoreCase(name)) {
+                    throw new IllegalArgumentException(description + " has keys that differ only by case: '" + taken + "' and '" + name + "'; a JSON5 file cannot hold both");
+                }
+            }
+        }
+
+        private Key childNamed(String name) {
+            Key exact = children.get(name);
+            if (exact != null) return exact;
+            for (Map.Entry<String, Key> child : children.entrySet()) {
+                if (child.getKey().equalsIgnoreCase(name)) return child.getValue();
+            }
+            return null;
+        }
+
+        private String presentIn(Set<String> keys) {
             for (String name : names) {
-                if (object.containsKey(name)) return name;
+                if (keys.contains(name)) return name;
+            }
+            for (String key : keys) {
+                for (String name : names) {
+                    if (key.equalsIgnoreCase(name)) return key;
+                }
             }
             return null;
         }
