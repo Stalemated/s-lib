@@ -153,7 +153,7 @@ public class ConfigSession<T> {
             values.put(option, optionTree.deepCopy().of(merged, option.genericType()));
         }
         manager.modifyOptions(values);
-        advanceBaseToAppliedEdits(edits, values);
+        advanceToAppliedValues(values);
     }
 
     private Object mergeWithCurrent(OptionInfo option, Object before, Object edited, Object current) {
@@ -194,14 +194,12 @@ public class ConfigSession<T> {
         return merged;
     }
 
-    private void advanceBaseToAppliedEdits(List<OptionChange> edits, Map<OptionInfo, Object> sent) {
+    private void advanceToAppliedValues(Map<OptionInfo, Object> sent) {
         T active = manager.get();
-        for (OptionChange edit : edits) {
-            OptionInfo option = edit.option();
-
-            if (optionTree.sameValue(option.getValue(active), sent.get(option))) {
-                option.setValue(base, optionTree.deepCopy().of(edit.clampedValue(), option.genericType()));
-            }
-        }
+        sent.forEach((option, value) -> {
+            if (!optionTree.sameValue(option.getValue(active), value)) return;
+            option.setValue(base, optionTree.deepCopy().of(value, option.genericType()));
+            option.setValue(draft, optionTree.deepCopy().of(value, option.genericType()));
+        });
     }
 }

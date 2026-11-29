@@ -2,7 +2,7 @@
 mod.id = "s_lib"
 mod.name = "S-Lib"
 mod.group = "com.stalemated.lib"
-mod.version = "4.1.0.6"
+mod.version = "4.1.0.7"
 mod.environment = "both"
 
 deps.fabric_loader = "0.18.4"
