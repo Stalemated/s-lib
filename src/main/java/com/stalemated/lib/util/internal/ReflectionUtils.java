@@ -42,7 +42,23 @@ public final class ReflectionUtils {
         }
     };
 
+    private static final Map<Class<?>, Set<Class<?>>> BOXES_ACCEPTED_BY_PRIMITIVE = Map.of(
+            boolean.class, Set.of(Boolean.class),
+            char.class, Set.of(Character.class),
+            byte.class, Set.of(Byte.class),
+            short.class, Set.of(Short.class, Byte.class),
+            int.class, Set.of(Integer.class, Short.class, Byte.class, Character.class),
+            long.class, Set.of(Long.class, Integer.class, Short.class, Byte.class, Character.class),
+            float.class, Set.of(Float.class, Long.class, Integer.class, Short.class, Byte.class, Character.class),
+            double.class, Set.of(Double.class, Float.class, Long.class, Integer.class, Short.class, Byte.class, Character.class)
+    );
+
     private ReflectionUtils() {}
+
+    public static boolean isAssignable(Class<?> fieldType, Object value) {
+        if (!fieldType.isPrimitive()) return value == null || fieldType.isInstance(value);
+        return value != null && BOXES_ACCEPTED_BY_PRIMITIVE.get(fieldType).contains(value.getClass());
+    }
 
     public static List<Field> declaredFieldsSuperclassFirst(Class<?> type) {
         Deque<Class<?>> hierarchy = new ArrayDeque<>();

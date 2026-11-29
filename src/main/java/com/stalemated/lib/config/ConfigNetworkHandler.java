@@ -92,23 +92,19 @@ final class ConfigNetworkHandler<T> {
     }
 
     private void applyRemoteChanges(ServerPlayer player, JsonObject options) {
-        T local = manager.local();
-        List<OptionChange> changes = ConfigNetworkPayload.changesIn(options, manager.getOptionTree(), SyncMode.OVERRIDE_CLIENT, local);
+        List<OptionChange> changes = ConfigNetworkPayload.changesIn(options, manager.getOptionTree(), SyncMode.OVERRIDE_CLIENT, manager.local());
         if (changes.isEmpty()) {
             sendConfigToPlayer(player);
             return;
         }
-        changes.forEach(change -> change.option().setValue(local, change.clampedValue()));
-        saveRemoteChange(player);
-        broadcastServerConfig();
-    }
-
-    private void saveRemoteChange(ServerPlayer player) {
         try {
-            manager.save();
+            manager.applyRemoteOverrides(changes);
         } catch (UncheckedIOException e) {
-            LOGGER.error("Applied the config change from {} to '{}' but could not save it: {}", player.getScoreboardName(), manager.getName(), e.getMessage());
+            LOGGER.error("Undid the config change from {} to '{}' because it could not be saved: {}", player, manager.getName(), e.getMessage());
+            sendConfigToPlayer(player);
+            return;
         }
+        broadcastServerConfig();
     }
 
     /**

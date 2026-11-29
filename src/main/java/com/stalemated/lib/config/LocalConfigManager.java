@@ -80,11 +80,19 @@ public final class LocalConfigManager<T> implements ConfigManager<T> {
         List<OptionChange> changes = new ArrayList<>();
         values.forEach((option, value) -> {
             Object clamped = option.clampValue(value);
+            requireAssignable(manager, option, clamped);
             if (!tree.sameValue(option.getValue(current), clamped)) {
                 changes.add(new OptionChange(option, clamped));
             }
         });
         return changes;
+    }
+
+    private static void requireAssignable(ConfigManager<?> manager, OptionInfo option, Object value) {
+        if (ReflectionUtils.isAssignable(option.type(), value)) return;
+
+        String given = value == null ? "null" : value.getClass().getSimpleName() + " " + value;
+        throw new IllegalArgumentException("Option '" + option.getKey() + "' of config '" + manager.getName() + "' is a " + option.type().getSimpleName() + ", got " + given);
     }
 
     @Override
@@ -225,11 +233,17 @@ public final class LocalConfigManager<T> implements ConfigManager<T> {
     private void applyChanges(List<OptionChange> changes) {
         if (changes.isEmpty()) return;
 
+        persistChanges(changes);
+        fireChanged();
+    }
+
+    void persistChanges(List<OptionChange> changes) {
         T current = get();
-        for (OptionChange change : changes) {
-            change.option().setValue(current, change.clampedValue());
-        }
-        save();
+        UndoableWrites writes = new UndoableWrites();
+        writes.runOrUndo(() -> {
+            changes.forEach(change -> writes.set(change.option(), current, change.clampedValue()));
+            persist();
+        });
     }
 
     /**
@@ -247,17 +261,20 @@ public final class LocalConfigManager<T> implements ConfigManager<T> {
      */
     public void save() {
         requireRegistered();
+        try {
+            persist();
+        } finally {
+            fireChanged();
+        }
+    }
+
+    void persist() {
         T stored = provider.instance();
         for (OptionInfo option : optionTree.all()) {
             option.enforceLimits(stored);
         }
-
-        try {
-            provider.save();
-            saveListeners.fire(listener -> listener.accept(stored));
-        } finally {
-            fireChanged();
-        }
+        provider.save();
+        saveListeners.fire(listener -> listener.accept(stored));
     }
 
     void fireChanged() {

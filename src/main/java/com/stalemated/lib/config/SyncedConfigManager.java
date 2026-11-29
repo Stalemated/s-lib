@@ -310,10 +310,16 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
         if (changes.isEmpty()) return;
 
         SyncBatch batch = new SyncBatch();
-        for (OptionChange change : changes) {
-            applyChange(change, batch);
-        }
+        batch.writes.runOrUndo(() -> {
+            changes.forEach(change -> applyChange(change, batch));
+            if (batch.localChanged) localManager.persist();
+        });
         flush(batch);
+    }
+
+    void applyRemoteOverrides(List<OptionChange> changes) {
+        localManager.persistChanges(changes);
+        fireChanged();
     }
 
     private void applyChange(OptionChange change, SyncBatch batch) {
@@ -325,10 +331,10 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
     }
 
     private void applyLocalChange(OptionInfo option, Object value, SyncBatch batch) {
-        option.setValue(local(), value);
+        batch.writes.set(option, local(), value);
         T serverConfig = view.serverConfig();
         if (serverConfig != null) {
-            option.setValue(serverConfig, value);
+            batch.writes.set(option, serverConfig, value);
         }
         batch.localChanged = true;
     }
@@ -374,9 +380,7 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
             batch.rejected |= !sent;
         }
 
-        if (batch.localChanged) {
-            save();
-        } else if (batch.overridesApplied || batch.rejected) {
+        if (batch.localChanged || batch.overridesApplied || batch.rejected) {
             fireChanged();
         }
 
@@ -470,6 +474,7 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
     }
 
     private static class SyncBatch {
+        final UndoableWrites writes = new UndoableWrites();
         final List<OptionChange> serverOverrides = new ArrayList<>();
         boolean localChanged = false;
         boolean sendInform = false;
