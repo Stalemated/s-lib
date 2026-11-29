@@ -39,6 +39,7 @@ public class OptionTree {
     private final DeepCopy deepCopy;
     private final Map<String, OptionInfo> options = new LinkedHashMap<>();
     private final List<OptionInfo> syncedOptions = new ArrayList<>();
+    private final Set<Class<?>> nestTypesInBranch = new HashSet<>();
     private final CategoryNode schemaRoot;
 
     OptionTree(Class<?> rootClass, Supplier<?> defaultFactory) {
@@ -82,12 +83,12 @@ public class OptionTree {
     }
 
     private ConfigNode buildTemplateRoot(String key, Field field, Type genericType, Class<?> type, SyncMode syncMode) {
-        if (!ReflectionUtils.hasPublicNoArgsConstructor(type)) {
-            requireNoRangedFields(key, type);
-            return buildOptionLeaf(key, field, genericType, type, null, syncMode, null, true);
-        }
         if (Collection.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type)) {
             return buildCollectionNode(key, field, genericType, type, null, syncMode, null, true);
+        }
+        if (!ReflectionUtils.hasNoArgsConstructor(type)) {
+            requireNoRangedFields(key, type);
+            return buildOptionLeaf(key, field, genericType, type, null, syncMode, null, true);
         }
         if (gson.getAdapter(type) instanceof ReflectiveTypeAdapterFactory.Adapter<?, ?>) {
             return buildCategoryNode(key, field, genericType, type, null, syncMode, null, true);
@@ -123,6 +124,17 @@ public class OptionTree {
     }
 
     private CategoryNode buildCategoryNode(String key, Field field, Type genericType, Class<?> type, List<Field> path, SyncMode syncMode, Object parentInstance, boolean isTemplate) {
+        if (!nestTypesInBranch.add(type)) {
+            throw new IllegalArgumentException("@Nest cycle at '" + key + "': " + type.getName() + " nests itself");
+        }
+        try {
+            return newCategoryNode(key, field, genericType, type, path, syncMode, parentInstance, isTemplate);
+        } finally {
+            nestTypesInBranch.remove(type);
+        }
+    }
+
+    private CategoryNode newCategoryNode(String key, Field field, Type genericType, Class<?> type, List<Field> path, SyncMode syncMode, Object parentInstance, boolean isTemplate) {
         Object currentInstance = resolveCategoryInstance(field, parentInstance, isTemplate);
         List<Field> childrenPath = resolveCategoryPath(path, field, isTemplate);
         Map<Field, ConfigNode> fields = scanCategoryFields(key, type, currentInstance, childrenPath, syncMode, isTemplate);
@@ -215,7 +227,7 @@ public class OptionTree {
         for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
             for (Field f : current.getDeclaredFields()) {
                 if (!isIgnored(f) && Constraints.isRanged(f)) {
-                    throw new IllegalArgumentException(type.getSimpleName() + " in '" + key + "' needs a public no-argument constructor to clamp its ranged fields");
+                    throw new IllegalArgumentException(type.getSimpleName() + " in '" + key + "' needs a no-argument constructor to clamp its ranged fields");
                 }
             }
         }

@@ -71,6 +71,9 @@ final class OptionValueReader {
     }
 
     private Object readElement(ConfigNode template, Type elementType, String path, JsonElement raw, LoadReport report) {
+        if (template instanceof OptionInfo container && (container.isCollection() || container.isMap())) {
+            return readValue(container, elementType, path, raw, report);
+        }
         Object element = parseOrSalvage(template, elementType, path, raw, report);
         reportUnknownKeys(template, path, raw, report);
         return element;

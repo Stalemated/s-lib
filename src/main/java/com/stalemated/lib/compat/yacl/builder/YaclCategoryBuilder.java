@@ -330,6 +330,9 @@ public class YaclCategoryBuilder<T> {
      */
     public YaclCategoryBuilder<T> nestedList(String listKey) {
         OptionInfo info = requireOptionInfo(listKey);
+        if (!List.class.isAssignableFrom(info.type())) {
+            throw new IllegalArgumentException("nestedList needs a List at '" + listKey + "', got " + info.type().getSimpleName());
+        }
         Class<?> entryType = info.getCollectionElementType();
         newEntry(info, entryType);
         sectionHeader(info, entryButton(entryControl(info, ADD_ENTRY, ADD_ENTRY + ".desc"),
