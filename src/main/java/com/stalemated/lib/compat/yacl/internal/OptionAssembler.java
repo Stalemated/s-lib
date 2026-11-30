@@ -8,6 +8,8 @@ import com.stalemated.lib.config.annotation.EnabledIf;
 import com.stalemated.lib.config.internal.ConfigSession;
 import dev.isxander.yacl3.api.ListOption;
 import dev.isxander.yacl3.api.Option;
+import dev.isxander.yacl3.api.controller.StringControllerBuilder;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,9 +38,18 @@ public final class OptionAssembler {
         TypeLens<Object, Object> lens = this.lensFor(info.type(), meta).orElseThrow(() ->
                 new UnsupportedOperationException("No YACL controller or adapter registered for type: "
                         + info.type().getName() + " on config option: " + info.getKey()));
-        Option<?> built = option(meta, info, ValueAccessor.option(session, info), lens, info.defaultCopy(), customizer);
+        ValueAccessor<Object> value = ValueAccessor.option(session, info);
+        Object modelDefault = info.defaultCopy();
+        Optional<Component> lockReason = lens.lockReasonOf(value.get()).or(() -> lens.lockReasonOf(modelDefault));
+        Option<?> built = lockReason.isPresent()
+                ? option(meta.lockedBy(lockReason.get()), info, value, readOnlyText(), modelDefault, customizer)
+                : option(meta, info, value, lens, modelDefault, customizer);
         applyEnabledIf(info, built);
         return built;
+    }
+
+    private static TypeLens<Object, String> readOnlyText() {
+        return new TypeLens<>(String::valueOf, text -> null, "", (info, opt) -> StringControllerBuilder.create(opt));
     }
 
     @SuppressWarnings("unchecked")

@@ -1,6 +1,7 @@
 {
   "s_lib.config_screen.no_permission": "\n§4§lAdvertencia:§f §cEste servidor no te permite editar esto.§f",
   "s_lib.config_screen.server_without_mod": "\n§4§lAdvertencia:§f §cEste servidor no tiene el mod, por lo que usa el valor por defecto.§f",
+  "s_lib.config_screen.pattern_not_editable": "\n§4§lAdvertencia:§f §cEsta regex usa %s. Para cambiarla, edita el archivo de config.§f",
   "s_lib.config_screen.no_entries": "Sin entradas",
   "s_lib.config_screen.remove_entry": "Quitar entrada",
   "s_lib.config_screen.remove_entry.desc": "Quita esta entrada al guardar la pantalla.",

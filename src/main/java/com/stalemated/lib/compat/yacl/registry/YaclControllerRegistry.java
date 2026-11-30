@@ -11,6 +11,7 @@ import com.stalemated.lib.config.annotation.ItemDropdown;
 import com.stalemated.lib.config.internal.Constraint;
 import com.stalemated.lib.util.color.ColorUtils;
 import com.stalemated.lib.util.internal.ReflectionUtils;
+import com.stalemated.lib.util.internal.RegexFlag;
 import com.stalemated.lib.util.internal.RegexText;
 import com.stalemated.lib.util.internal.TypeCoercionUtils;
 import dev.isxander.yacl3.api.controller.*;
@@ -25,6 +26,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static com.stalemated.lib.SLib.LOGGER;
 
@@ -205,8 +207,17 @@ public class YaclControllerRegistry {
                 RegexText::format,
                 str -> parseOrWarn("regex", str, RegexText::parse),
                 ".*",
-                (info, opt) -> StringControllerBuilder.create(opt)
+                (info, opt) -> StringControllerBuilder.create(opt),
+                YaclControllerRegistry::lockReasonOf
         );
+    }
+
+    private static Optional<Component> lockReasonOf(Pattern regex) {
+        List<RegexFlag> flags = RegexText.flagsWithoutInlineForm(regex);
+        if (flags.isEmpty()) return Optional.empty();
+
+        String names = flags.stream().map(RegexFlag::name).collect(Collectors.joining(", "));
+        return Optional.of(Component.translatable(TranslationKeys.PATTERN_NOT_EDITABLE, names));
     }
 
     private static ResourceLocation idFromGui(String text) {
@@ -281,7 +292,18 @@ public class YaclControllerRegistry {
             G fallbackGuiDefault,
             ControllerFactory<G> guiControllerFactory
     ) {
-        lenses.put(modelType, new TypeLens<>(toGui, fromGui, fallbackGuiDefault, guiControllerFactory));
+        registerAdapted(modelType, toGui, fromGui, fallbackGuiDefault, guiControllerFactory, model -> Optional.empty());
+    }
+
+    private <M, G> void registerAdapted(
+            Class<M> modelType,
+            Function<M, G> toGui,
+            Function<G, M> fromGui,
+            G fallbackGuiDefault,
+            ControllerFactory<G> guiControllerFactory,
+            Function<M, Optional<Component>> lockReason
+    ) {
+        lenses.put(modelType, new TypeLens<>(toGui, fromGui, fallbackGuiDefault, guiControllerFactory, lockReason));
         initialSuppliers.put(modelType, () -> fromGui.apply(fallbackGuiDefault));
     }
 

@@ -1,5 +1,7 @@
 package com.stalemated.lib.util.internal;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,6 +21,12 @@ public final class RegexText {
             letters.append(flag.inlineLetter());
         }
         return letters.isEmpty() ? regex.pattern() : "(?" + letters + ")" + regex.pattern();
+    }
+
+    public static List<RegexFlag> flagsWithoutInlineForm(Pattern regex) {
+        return Arrays.stream(RegexFlag.values())
+                .filter(flag -> flag.isSetIn(regex.flags()) && !flag.hasInlineLetter())
+                .toList();
     }
 
     public static Pattern parse(String text) {

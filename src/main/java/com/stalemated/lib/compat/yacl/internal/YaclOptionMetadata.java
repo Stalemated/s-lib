@@ -31,6 +31,10 @@ public record YaclOptionMetadata(
         return enumFormatter.apply(value);
     }
 
+    public YaclOptionMetadata lockedBy(Component reason) {
+        return new YaclOptionMetadata(name, OptionDescription.of(description.text(), reason), false, enumFormatter);
+    }
+
     public static YaclOptionMetadata editable(Component name, Component description, Function<Enum<?>, Component> enumFormatter) {
         return new YaclOptionMetadata(name, OptionDescription.of(description), true, enumFormatter);
     }
