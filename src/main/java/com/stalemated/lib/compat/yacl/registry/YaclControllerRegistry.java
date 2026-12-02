@@ -316,6 +316,8 @@ public class YaclControllerRegistry {
      * @param <E> the element type
      */
     public <E> void registerInitialSupplier(Class<E> type, Supplier<E> supplier) {
+        Objects.requireNonNull(type, "type cannot be null");
+        Objects.requireNonNull(supplier, "supplier cannot be null");
         initialSuppliers.put(type, supplier);
     }
 

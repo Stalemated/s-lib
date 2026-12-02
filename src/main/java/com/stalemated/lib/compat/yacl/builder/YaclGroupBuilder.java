@@ -96,6 +96,7 @@ public class YaclGroupBuilder<T> {
      * @return this builder
      */
     public YaclGroupBuilder<T> option(Option<?> customOption) {
+        Objects.requireNonNull(customOption, "customOption cannot be null");
         this.actions.add(list -> list.add(customOption));
         return this;
     }

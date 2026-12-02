@@ -65,7 +65,7 @@ public class YaclCategoryBuilder<T> {
      * @return this builder
      */
     public YaclCategoryBuilder<T> name(Component name) {
-        this.name = name;
+        this.name = Objects.requireNonNull(name, "name cannot be null");
         return this;
     }
 
@@ -89,7 +89,7 @@ public class YaclCategoryBuilder<T> {
      * @return this builder
      */
     public YaclCategoryBuilder<T> group(OptionGroup customGroup) {
-        this.groups.add(customGroup);
+        this.groups.add(Objects.requireNonNull(customGroup, "customGroup cannot be null"));
         return this;
     }
 

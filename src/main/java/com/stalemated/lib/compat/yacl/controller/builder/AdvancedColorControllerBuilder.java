@@ -5,6 +5,8 @@ import dev.isxander.yacl3.api.Controller;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.controller.ControllerBuilder;
 
+import java.util.Objects;
+
 /**
  * YACL {@link ControllerBuilder} for a color stored as text: a text field plus the YACL color
  * picker. The default controller registry uses it for {@code Color}, with alpha, and for
@@ -25,6 +27,7 @@ public class AdvancedColorControllerBuilder implements ControllerBuilder<String>
      * @return a new {@link AdvancedColorControllerBuilder}
      */
     public static AdvancedColorControllerBuilder create(Option<String> option) {
+        Objects.requireNonNull(option, "option cannot be null");
         return new AdvancedColorControllerBuilder(option);
     }
 

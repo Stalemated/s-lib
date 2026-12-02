@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -250,6 +251,7 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
      * @param player the player to send the config to
      */
     public void sendConfigToPlayer(ServerPlayer player) {
+        Objects.requireNonNull(player, "player cannot be null");
         networkHandler.sendConfigToPlayer(player);
     }
 
@@ -461,7 +463,7 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
 
         @Override
         public void sendConfigTo(ServerPlayer player) {
-            sendConfigToPlayer(player);
+            networkHandler.sendConfigToPlayer(player);
         }
 
         @Override

@@ -35,7 +35,7 @@ public final class ScrollMathUtil {
         return (int) (progress * overflowWidth);
     }
 
-    public static double getProgress(long pauseMs, long elapsedTime, long travelTime) {
+    private static double getProgress(long pauseMs, long elapsedTime, long travelTime) {
         long pause = Math.min(pauseMs, LONGEST_LEG_MS);
         long halfCycle = travelTime + pause;
         long totalCycle = 2 * halfCycle;

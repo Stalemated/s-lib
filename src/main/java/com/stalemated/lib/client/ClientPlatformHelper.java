@@ -2,6 +2,8 @@ package com.stalemated.lib.client;
 
 import net.minecraft.client.KeyMapping;
 
+import java.util.Objects;
+
 //? if fabric {
 //? if <26.1 {
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -40,6 +42,7 @@ public final class ClientPlatformHelper {
      * @throws IllegalStateException on Forge and NeoForge, if called after {@code RegisterKeyMappingsEvent}
      */
     public static void registerKeyBinding(KeyMapping keyBinding) {
+        Objects.requireNonNull(keyBinding, "keyBinding cannot be null");
         //? if fabric && <26.1 {
         KeyBindingHelper.registerKeyBinding(keyBinding);
         //?} elif fabric {

@@ -49,6 +49,6 @@ public final class ResourceIds {
      * @return {@code true} if {@code text} can be parsed as a {@link ResourceLocation}
      */
     public static boolean isValid(String text) {
-        return ResourceLocation.tryParse(text) != null;
+        return text != null && ResourceLocation.tryParse(text) != null;
     }
 }
