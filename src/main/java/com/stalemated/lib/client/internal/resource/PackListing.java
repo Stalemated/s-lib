@@ -71,7 +71,8 @@ public final class PackListing implements PackFiles {
     }
 
     void list(String namespace, String folder, PackResources.ResourceOutput output) {
-        String prefix = folder.endsWith("/") ? folder : folder + "/";
+        String relative = folder.startsWith("/") ? folder.substring(1) : folder;
+        String prefix = relative.isEmpty() || relative.endsWith("/") ? relative : relative + "/";
         files.forEach((location, supplier) -> {
             if (location.getNamespace().equals(namespace) && location.getPath().startsWith(prefix)) {
                 output.accept(location, supplier);
