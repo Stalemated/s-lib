@@ -130,7 +130,7 @@ record YaclScreenView(int tab, double scroll, List<String> searchesByTab, List<G
                 .toList();
     }
 
-    private static OptionListWidget optionListOf(YACLScreen.CategoryTab tab) {
+    static OptionListWidget optionListOf(YACLScreen.CategoryTab tab) {
         //? if yacl: <3.8.0 {
         return ((CategoryTabAccessor) tab).s_lib$optionList().getList();
         //?} else {

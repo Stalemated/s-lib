@@ -23,6 +23,8 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 class ItemOrTagControllerElement extends AbstractDropdownControllerElement<String, String> {
     private static final Map<TargetKind, ChatFormatting> COLORS_BY_KIND = new EnumMap<>(Map.of(
@@ -32,6 +34,11 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
             TargetKind.NAMESPACE, ChatFormatting.YELLOW,
             TargetKind.TAG, ChatFormatting.GOLD
     ));
+    private static final Map<Integer, DropdownClose> CLOSES_BY_KEY = Map.of(
+            InputConstants.KEY_RETURN, DropdownClose.PICK,
+            InputConstants.KEY_NUMPADENTER, DropdownClose.PICK,
+            InputConstants.KEY_ESCAPE, DropdownClose.CANCEL
+    );
 
     private final ItemOrTagController itemOrTagController;
     private final Map<String, ItemStack> iconsByTarget = new HashMap<>();
@@ -44,10 +51,6 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
     public ItemOrTagControllerElement(ItemOrTagController control, YACLScreen screen, Dimension<Integer> dim) {
         super(control, screen, dim);
         this.itemOrTagController = control;
-    }
-
-    private static boolean isEnterKey(int keyCode) {
-        return keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER;
     }
 
     private static boolean isSpecialTarget(String value) {
@@ -97,43 +100,31 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
     //? if yacl: <3.8.0 {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (!this.itemOrTagController.option().available()) return false;
-
-        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
-            if (this.isMouseOver(mouseX, mouseY)) {
-                this.clickInValueArea(mouseX, mouseY, () -> super.mouseClicked(mouseX, mouseY, button));
-                return true;
-            }
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return click(mouseX, mouseY, button, () -> super.mouseClicked(mouseX, mouseY, button));
     }
     //?} elif yacl: <3.9.0 {
     /*@Override
     public boolean onMouseClicked(double mouseX, double mouseY, int button) {
-        if (!this.itemOrTagController.option().available()) return false;
-
-        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
-            if (this.isMouseOver(mouseX, mouseY)) {
-                this.clickInValueArea(mouseX, mouseY, () -> super.onMouseClicked(mouseX, mouseY, button));
-                return true;
-            }
-        }
-        return super.onMouseClicked(mouseX, mouseY, button);
+        return click(mouseX, mouseY, button, () -> super.onMouseClicked(mouseX, mouseY, button));
     }
     *///?} else {
     /*@Override
     public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-        if (!this.itemOrTagController.option().available()) return false;
-
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-            if (this.isMouseOver(event.x(), event.y())) {
-                this.clickInValueArea(event.x(), event.y(), () -> super.mouseClicked(event, doubleClick));
-                return true;
-            }
-        }
-        return super.mouseClicked(event, doubleClick);
+        return click(event.x(), event.y(), event.button(), () -> super.mouseClicked(event, doubleClick));
     }
     *///?}
+
+    private boolean click(double mouseX, double mouseY, int button, BooleanSupplier yaclClick) {
+        if (!this.itemOrTagController.option().available()) return false;
+        return switch (FieldClick.of(this.isMouseOver(mouseX, mouseY), button)) {
+            case USE -> {
+                this.clickInValueArea(mouseX, mouseY, yaclClick::getAsBoolean);
+                yield true;
+            }
+            case IGNORE -> false;
+            case LEAVE -> yaclClick.getAsBoolean();
+        };
+    }
 
     private void clickInValueArea(double mouseX, double mouseY, Runnable click) {
         boolean movesCaret = this.isDropdownVisible();
@@ -156,9 +147,12 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
         this.valueAreaUnwrapLength = this.getMaxUnwrapLength() - this.getDecorationPadding();
         this.measuringValueArea = true;
         this.setDimension(fullDimension.withWidth(fullDimension.width() - this.getDecorationPadding()));
-        action.run();
-        this.measuringValueArea = false;
-        this.setDimension(fullDimension);
+        try {
+            action.run();
+        } finally {
+            this.measuringValueArea = false;
+            this.setDimension(fullDimension);
+        }
     }
 
     @Override
@@ -185,17 +179,24 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
 
     @Override
     public void unfocus() {
-        if (this.isDropdownVisible() && this.dropdownWidget() != null) {
-            int index = this.dropdownWidget().selectedIndex();
+        close(DropdownClose.LEAVE);
+    }
 
-            if (this.matchingValues != null && index >= 0 && index < this.matchingValues.size()) {
-                this.inputField = this.matchingValues.get(index);
-                this.caretPos = this.inputField.length();
-                this.itemOrTagController.setFromString(this.inputField);
-            }
-            this.removeDropdownWidget();
+    private void close(DropdownClose reason) {
+        String text = reason.fieldText(this.inputField, highlightedSuggestion());
+        if (!text.equals(this.inputField)) {
+            this.inputField = text;
+            this.caretPos = text.length();
         }
-        super.unfocus();
+        if (this.isDropdownVisible()) this.removeDropdownWidget();
+        if (reason.applies()) super.unfocus();
+    }
+
+    private Optional<String> highlightedSuggestion() {
+        if (!this.isDropdownVisible() || this.dropdownWidget() == null || this.matchingValues == null) return Optional.empty();
+        int index = this.dropdownWidget().selectedIndex();
+        if (index < 0 || index >= this.matchingValues.size()) return Optional.empty();
+        return Optional.of(this.matchingValues.get(index));
     }
 
     //? if >=26.3 {
@@ -211,37 +212,27 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
     //? if yacl: <3.8.0 {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (!this.itemOrTagController.option().available()) return false;
-
-        if (this.isDropdownVisible() && isEnterKey(keyCode)) {
-            this.unfocus();
-            return true;
-        }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return key(keyCode, () -> super.keyPressed(keyCode, scanCode, modifiers));
     }
     //?} elif yacl: <3.9.0 {
     /*@Override
     public boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
-        if (!this.itemOrTagController.option().available()) return false;
-
-        if (this.isDropdownVisible() && isEnterKey(keyCode)) {
-            this.unfocus();
-            return true;
-        }
-        return super.onKeyPressed(keyCode, scanCode, modifiers);
+        return key(keyCode, () -> super.onKeyPressed(keyCode, scanCode, modifiers));
     }
     *///?} else {
     /*@Override
     public boolean keyPressed(@NonNull KeyEvent event) {
-        if (!this.itemOrTagController.option().available()) return false;
-
-        if (this.isDropdownVisible() && isEnterKey(event.key())) {
-            this.unfocus();
-            return true;
-        }
-        return super.keyPressed(event);
+        return key(event.key(), () -> super.keyPressed(event));
     }
     *///?}
+
+    private boolean key(int keyCode, BooleanSupplier yaclKey) {
+        if (!this.itemOrTagController.option().available()) return false;
+        DropdownClose reason = CLOSES_BY_KEY.get(keyCode);
+        if (reason == null || !this.isDropdownVisible()) return yaclKey.getAsBoolean();
+        close(reason);
+        return true;
+    }
 
     @Override
     public List<String> computeMatchingValues() {
@@ -265,7 +256,7 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
 
     private void showDropdown() {
         this.dropdownVisible = true;
-        this.dropdownWidget = new TextFieldDropdownWidget<>(this.itemOrTagController, this.screen, this.getDimension(), this);
+        this.dropdownWidget = new TextFieldDropdownWidget<>(this.itemOrTagController, this.screen, this.getDimension(), this, () -> close(DropdownClose.PICK));
         this.screen.addPopupControllerWidget(this.dropdownWidget);
     }
 

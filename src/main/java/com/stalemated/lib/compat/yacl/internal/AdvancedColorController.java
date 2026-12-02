@@ -276,11 +276,18 @@ public class AdvancedColorController implements IStringController<String> {
         }
         *///?}
 
-        private boolean click(double mouseX, double mouseY, BooleanSupplier colorPreviewClick) {
-            if (!isAvailable() || !getDimension().isPointInside((int) mouseX, (int) mouseY)) {
-                unfocus();
-                return false;
-            }
+        private boolean click(double mouseX, double mouseY, int button, BooleanSupplier colorPreviewClick) {
+            return switch (FieldClick.of(isAvailable() && getDimension().isPointInside((int) mouseX, (int) mouseY), button)) {
+                case USE -> use(mouseX, mouseY, colorPreviewClick);
+                case IGNORE -> false;
+                case LEAVE -> {
+                    unfocus();
+                    yield false;
+                }
+            };
+        }
+
+        private boolean use(double mouseX, double mouseY, BooleanSupplier colorPreviewClick) {
             setFocused(true);
             if (isMouseOverColorPreview(mouseX, mouseY)) {
                 boolean handled = colorPreviewClick.getAsBoolean();
@@ -300,17 +307,17 @@ public class AdvancedColorController implements IStringController<String> {
         //? if yacl: <3.8.0 {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            return click(mouseX, mouseY, () -> super.mouseClicked(mouseX, mouseY, button));
+            return click(mouseX, mouseY, button, () -> super.mouseClicked(mouseX, mouseY, button));
         }
         //?} elif yacl: <3.9.0 {
         /*@Override
         public boolean onMouseClicked(double mouseX, double mouseY, int button) {
-            return click(mouseX, mouseY, () -> super.onMouseClicked(mouseX, mouseY, button));
+            return click(mouseX, mouseY, button, () -> super.onMouseClicked(mouseX, mouseY, button));
         }
         *///?} else {
         /*@Override
         public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-            return click(event.x(), event.y(), () -> super.mouseClicked(event, doubleClick));
+            return click(event.x(), event.y(), event.button(), () -> super.mouseClicked(event, doubleClick));
         }
         *///?}
 

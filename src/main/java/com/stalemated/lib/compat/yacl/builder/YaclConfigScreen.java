@@ -2,6 +2,8 @@ package com.stalemated.lib.compat.yacl.builder;
 
 import com.mojang.blaze3d.platform.Window;
 import com.stalemated.lib.config.Subscription;
+import com.stalemated.lib.mixin.internal.client.accessor.AbstractSelectionListAccessor;
+import dev.isxander.yacl3.gui.OptionListWidget;
 import dev.isxander.yacl3.gui.YACLScreen;
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.screens.Screen;
@@ -155,10 +157,23 @@ final class YaclConfigScreen extends YACLScreen {
 
     @Override
     public void finishOrSave() {
+        unfocusOptions();
         boolean saving = pendingChanges();
         super.finishOrSave();
         if (saving && isShown()) {
             rebuild(owner::catchUpSessions);
+        }
+    }
+
+    private void unfocusOptions() {
+        for (Tab tab : tabNavigationBar.getTabs()) {
+            if (tab instanceof CategoryTab categoryTab) unfocusOptionsOf(YaclScreenView.optionListOf(categoryTab));
+        }
+    }
+
+    private static void unfocusOptionsOf(OptionListWidget list) {
+        for (Object entry : ((AbstractSelectionListAccessor) list).s_lib$children()) {
+            if (entry instanceof OptionListWidget.OptionEntry optionEntry) optionEntry.widget.unfocus();
         }
     }
 

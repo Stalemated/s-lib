@@ -68,6 +68,10 @@ public class SelectDropdownController<T> extends AbstractDropdownController<T> {
         option().requestSet(values.get(index));
     }
 
+    public int indexOfPendingValue() {
+        return values.indexOf(option().pendingValue());
+    }
+
     @Override
     public AbstractWidget provideWidget(YACLScreen screen, Dimension<Integer> widgetDimension) {
         return new AbstractDropdownControllerElement<T, String>(this, screen, widgetDimension) {
@@ -118,22 +122,21 @@ public class SelectDropdownController<T> extends AbstractDropdownController<T> {
 
             @Override
             public void createDropdownWidget() {
+                this.matchingValues = computeMatchingValues();
+                TextFieldDropdownWidget<T> widget = new TextFieldDropdownWidget<>(SelectDropdownController.this, this.screen, this.getDimension(), this, this::pickHighlighted);
+                widget.highlight(indexOfPendingValue());
                 this.dropdownVisible = true;
-                this.dropdownWidget = new TextFieldDropdownWidget<>(SelectDropdownController.this, this.screen, this.getDimension(), this);
-                this.screen.addPopupControllerWidget(this.dropdownWidget);
+                this.dropdownWidget = widget;
+                this.screen.addPopupControllerWidget(widget);
             }
 
-            @Override
-            public void unfocus() {
-                if (this.isDropdownVisible()) {
-                    int index = this.dropdownWidget().selectedIndex();
-                    if (index >= 0 && index < labels.size()) {
-                        select(index);
-                        this.inputField = labels.get(index);
-                    }
-                    this.removeDropdownWidget();
+            private void pickHighlighted() {
+                int index = this.dropdownWidget().selectedIndex();
+                if (index >= 0 && index < labels.size()) {
+                    select(index);
+                    this.inputField = labels.get(index);
                 }
-                super.unfocus();
+                this.unfocus();
             }
 
             @Override
@@ -149,19 +152,19 @@ public class SelectDropdownController<T> extends AbstractDropdownController<T> {
             //? if yacl: <3.8.0 {
             public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
                 if (!SelectDropdownController.this.option().available()) return false;
-                return handleKeyPressed(this, keyCode);
+                return handleKeyPressed(this, keyCode, this::pickHighlighted);
             }
             //?} elif yacl: <3.9.0 {
             /*public boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
                 if (!SelectDropdownController.this.option().available()) return false;
                 if (!this.inputFieldFocused && !this.isFocused()) return false;
-                return handleKeyPressed(this, keyCode);
+                return handleKeyPressed(this, keyCode, this::pickHighlighted);
             }
             *///?} else {
             /*public boolean keyPressed(@NonNull KeyEvent event) {
                 if (!SelectDropdownController.this.option().available()) return false;
                 if (!this.inputFieldFocused && !this.isFocused()) return false;
-                return handleKeyPressed(this, event.key());
+                return handleKeyPressed(this, event.key(), this::pickHighlighted);
             }
             *///?}
 
@@ -179,17 +182,17 @@ public class SelectDropdownController<T> extends AbstractDropdownController<T> {
             //? if yacl: <3.8.0 {
             public boolean mouseClicked(double mouseX, double mouseY, int button) {
                 if (!SelectDropdownController.this.option().available()) return false;
-                return handleMouseClicked(this, mouseX, mouseY);
+                return handleMouseClicked(this, mouseX, mouseY, button);
             }
             //?} elif yacl: <3.9.0 {
             /*public boolean onMouseClicked(double mouseX, double mouseY, int button) {
                 if (!SelectDropdownController.this.option().available()) return false;
-                return handleMouseClicked(this, mouseX, mouseY);
+                return handleMouseClicked(this, mouseX, mouseY, button);
             }
             *///?} else {
             /*public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
                 if (!SelectDropdownController.this.option().available()) return false;
-                return handleMouseClicked(this, event.x(), event.y());
+                return handleMouseClicked(this, event.x(), event.y(), event.button());
             }
             *///?}
 
@@ -209,7 +212,7 @@ public class SelectDropdownController<T> extends AbstractDropdownController<T> {
         };
     }
 
-    private static boolean handleKeyPressed(AbstractDropdownControllerElement<?, ?> element, int keyCode) {
+    private static boolean handleKeyPressed(AbstractDropdownControllerElement<?, ?> element, int keyCode, Runnable pick) {
         if (element.isDropdownVisible() && element.dropdownWidget() != null) {
             switch (keyCode) {
                 case InputConstants.KEY_TAB -> {
@@ -221,7 +224,7 @@ public class SelectDropdownController<T> extends AbstractDropdownController<T> {
                 }
                 case InputConstants.KEY_DOWN -> element.dropdownWidget().selectNextEntry();
                 case InputConstants.KEY_UP -> element.dropdownWidget().selectPreviousEntry();
-                case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE -> element.unfocus();
+                case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE -> pick.run();
                 case InputConstants.KEY_ESCAPE -> element.removeDropdownWidget();
                 default -> {
                     return false;
@@ -248,27 +251,28 @@ public class SelectDropdownController<T> extends AbstractDropdownController<T> {
         *///?}
     }
 
-    //? if yacl: <3.8.0 {
-    private static boolean handleMouseClicked(AbstractDropdownControllerElement<?, ?> element, double mouseX, double mouseY) {
-        if (!element.isMouseOver(mouseX, mouseY)) return false;
-        element.setFocused(true);
-        if (!element.isDropdownVisible()) {
-            element.createDropdownWidget();
-        } else {
-            element.removeDropdownWidget();
-        }
-        return true;
-    }
-    //?} else {
-    /*private static boolean handleMouseClicked(AbstractDropdownControllerElement<?, ?> element, double mouseX, double mouseY) {
-        if (element.isMouseOver(mouseX, mouseY)) {
-            if (!element.isDropdownVisible()) {
-                element.createDropdownWidget();
+    private static boolean handleMouseClicked(AbstractDropdownControllerElement<?, ?> element, double mouseX, double mouseY, int button) {
+        return switch (FieldClick.of(element.isMouseOver(mouseX, mouseY), button)) {
+            case USE -> {
+                //? if yacl: <3.8.0
+                element.setFocused(true);
+                toggleDropdown(element);
+                yield true;
             }
-            return true;
-        }
-        element.unfocus();
-        return false;
+            case IGNORE -> false;
+            case LEAVE -> {
+                //? if yacl: >=3.8.0
+                //element.unfocus();
+                yield false;
+            }
+        };
     }
-    *///?}
+
+    private static void toggleDropdown(AbstractDropdownControllerElement<?, ?> element) {
+        if (element.isDropdownVisible()) {
+            element.removeDropdownWidget();
+        } else {
+            element.createDropdownWidget();
+        }
+    }
 }

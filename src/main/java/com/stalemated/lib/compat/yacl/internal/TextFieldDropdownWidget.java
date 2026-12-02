@@ -10,12 +10,22 @@ import dev.isxander.yacl3.gui.controllers.dropdown.DropdownWidget;
 import org.jspecify.annotations.NonNull;
 *///?}
 
+import java.util.function.BooleanSupplier;
+
 final class TextFieldDropdownWidget<T> extends DropdownWidget<T> {
     private final AbstractDropdownControllerElement<T, ?> field;
+    private final Runnable pick;
 
-    TextFieldDropdownWidget(AbstractDropdownController<T> control, YACLScreen screen, Dimension<Integer> dim, AbstractDropdownControllerElement<T, ?> field) {
+    TextFieldDropdownWidget(AbstractDropdownController<T> control, YACLScreen screen, Dimension<Integer> dim, AbstractDropdownControllerElement<T, ?> field, Runnable pick) {
         super(control, screen, dim, field);
         this.field = field;
+        this.pick = pick;
+    }
+
+    void highlight(int index) {
+        if (index < 0 || index >= dropdownLength()) return;
+        this.selectedIndex = index;
+        this.firstVisibleIndex = Math.max(0, Math.min(index - MAX_SHOWN_NUMBER_OF_ITEMS / 2, dropdownLength() - MAX_SHOWN_NUMBER_OF_ITEMS));
     }
 
     private boolean isOverList(double mouseX, double mouseY) {
@@ -34,29 +44,36 @@ final class TextFieldDropdownWidget<T> extends DropdownWidget<T> {
         }
     }
 
+    private boolean click(double mouseX, double mouseY, int button, BooleanSupplier fieldClick) {
+        boolean overList = isOverList(mouseX, mouseY);
+        if (!overList && this.field.isMouseOver(mouseX, mouseY)) return fieldClick.getAsBoolean();
+        return switch (FieldClick.of(overList, button)) {
+            case USE -> {
+                this.pick.run();
+                yield true;
+            }
+            case IGNORE -> true;
+            case LEAVE -> {
+                this.field.unfocus();
+                yield false;
+            }
+        };
+    }
+
     //? if yacl: <3.8.0 {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (!isOverList(mouseX, mouseY) && this.field.isMouseOver(mouseX, mouseY)) {
-            return this.field.mouseClicked(mouseX, mouseY, button);
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return click(mouseX, mouseY, button, () -> this.field.mouseClicked(mouseX, mouseY, button));
     }
     //?} elif yacl: <3.9.0 {
     /*@Override
     public boolean onMouseClicked(double mouseX, double mouseY, int button) {
-        if (!isOverList(mouseX, mouseY) && this.field.isMouseOver(mouseX, mouseY)) {
-            return this.field.onMouseClicked(mouseX, mouseY, button);
-        }
-        return super.onMouseClicked(mouseX, mouseY, button);
+        return click(mouseX, mouseY, button, () -> this.field.onMouseClicked(mouseX, mouseY, button));
     }
     *///?} else {
     /*@Override
     public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-        if (!isOverList(event.x(), event.y()) && this.field.isMouseOver(event.x(), event.y())) {
-            return this.field.mouseClicked(event, doubleClick);
-        }
-        return super.mouseClicked(event, doubleClick);
+        return click(event.x(), event.y(), event.button(), () -> this.field.mouseClicked(event, doubleClick));
     }
     *///?}
 }
