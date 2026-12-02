@@ -1,5 +1,6 @@
 package com.stalemated.lib.config;
 
+import com.stalemated.lib.client.internal.ClientThread;
 import com.stalemated.lib.config.internal.ConfigRegistry;
 import com.stalemated.lib.helper.PlatformHelper;
 import com.stalemated.lib.network.NetworkHelper;
@@ -59,5 +60,26 @@ final class MinecraftConfigTransport implements ConfigTransport {
     @Override
     public boolean isSingleplayerOwner(ServerPlayer player) {
         return PlatformHelper.isSingleplayerOwner(player);
+    }
+
+    @Override
+    public void runOnConfigOwnerThread(Runnable task) {
+        if (PlatformHelper.isDedicatedServer()) {
+            task.run();
+        } else {
+            ClientThread.execute(task);
+        }
+    }
+
+    @Override
+    @SuppressWarnings("resource")
+    public void runOnServerThread(Runnable task) {
+        MinecraftServer server = ConfigRegistry.currentServer();
+        if (server == null) return;
+        if (server.isSameThread()) {
+            task.run();
+        } else {
+            server.execute(task);
+        }
     }
 }

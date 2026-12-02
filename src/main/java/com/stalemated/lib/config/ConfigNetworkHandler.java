@@ -104,23 +104,19 @@ final class ConfigNetworkHandler<T> {
             return;
         }
         ConfigNetworkPayload.readObject(buf, ConfigNetworkPayload.MAX_SERVER_BOUND_BYTES)
-                .ifPresent(options -> applyRemoteChanges(player, options));
+                .ifPresent(options -> transport.runOnConfigOwnerThread(() -> transport.runOnServerThread(applyRemoteChanges(player, options))));
     }
 
-    private void applyRemoteChanges(ServerPlayer player, JsonObject options) {
+    private Runnable applyRemoteChanges(ServerPlayer player, JsonObject options) {
         List<OptionChange> changes = ConfigNetworkPayload.changesIn(options, manager.getOptionTree(), SyncMode.OVERRIDE_CLIENT, manager.local());
-        if (changes.isEmpty()) {
-            sendConfigToPlayer(player);
-            return;
-        }
+        if (changes.isEmpty()) return () -> sendConfigToPlayer(player);
         try {
             manager.applyRemoteOverrides(changes);
         } catch (UncheckedIOException e) {
             LOGGER.error("Undid the config change from {} to '{}' because it could not be saved: {}", player, manager.getName(), e.getMessage());
-            sendConfigToPlayer(player);
-            return;
+            return () -> sendConfigToPlayer(player);
         }
-        broadcastServerConfig();
+        return this::broadcastServerConfig;
     }
 
     /**

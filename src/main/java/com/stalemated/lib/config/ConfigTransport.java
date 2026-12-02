@@ -23,4 +23,8 @@ interface ConfigTransport {
     void sendToServer(ResourceLocation channel, byte[] json);
 
     boolean isSingleplayerOwner(ServerPlayer player);
+
+    void runOnConfigOwnerThread(Runnable task);
+
+    void runOnServerThread(Runnable task);
 }
