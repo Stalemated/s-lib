@@ -69,6 +69,7 @@ public final class ConditionalMixinPlugin implements IMixinConfigPlugin {
 
     @SuppressWarnings("unchecked")
     private static List<String> modIds(String mixinName, AnnotationNode requiresMod) {
+        if (requiresMod.values == null) throw new IllegalStateException("@RequiresMod on " + mixinName + " has no value");
         for (int i = 0; i < requiresMod.values.size(); i += 2)
             if ("value".equals(requiresMod.values.get(i))) return (List<String>) requiresMod.values.get(i + 1);
         throw new IllegalStateException("@RequiresMod on " + mixinName + " has no value");
