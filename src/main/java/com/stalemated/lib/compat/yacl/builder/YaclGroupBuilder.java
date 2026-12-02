@@ -7,6 +7,7 @@ import com.stalemated.lib.compat.yacl.internal.YaclContext;
 import com.stalemated.lib.compat.yacl.internal.TypeLens;
 import com.stalemated.lib.compat.yacl.internal.YaclOptionMetadata;
 import com.stalemated.lib.config.OptionInfo;
+import com.stalemated.lib.util.internal.ReflectionUtils;
 import dev.isxander.yacl3.api.LabelOption;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
@@ -313,7 +314,7 @@ public class YaclGroupBuilder<T> {
             throw new IllegalArgumentException("Unknown or non-List option key for listElement: '" + listKey + "'");
         }
 
-        Class<?> elemClass = defaultElement != null ? defaultElement.getClass() : listInfo.getCollectionElementType();
+        Class<?> elemClass = defaultElement != null ? ReflectionUtils.enumClassOf(defaultElement.getClass()) : listInfo.getCollectionElementType();
         YaclOptionMetadata meta = context.metadata(
                 context.namingStrategy().optionName(context.translationPrefix(), optionKey),
                 context.namingStrategy().optionDescription(context.translationPrefix(), optionKey),

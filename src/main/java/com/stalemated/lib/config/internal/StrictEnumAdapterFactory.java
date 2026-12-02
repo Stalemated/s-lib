@@ -9,6 +9,7 @@ import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
+import com.stalemated.lib.util.internal.ReflectionUtils;
 
 import java.io.IOException;
 
@@ -19,7 +20,7 @@ final class StrictEnumAdapterFactory implements TypeAdapterFactory {
         Class<? super T> rawType = type.getRawType();
         if (!Enum.class.isAssignableFrom(rawType) || rawType == Enum.class) return null;
 
-        Class<?> enumType = rawType.isEnum() ? rawType : rawType.getSuperclass();
+        Class<?> enumType = ReflectionUtils.enumClassOf(rawType);
         return new StrictEnumAdapter<>(gson.getDelegateAdapter(this, type), enumType);
     }
 

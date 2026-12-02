@@ -33,7 +33,7 @@ public final class ReflectionUtils {
                  current = current.getSuperclass()
             ) {
                 for (Field field : current.getDeclaredFields()) {
-                    if (isStaticOrTransient(field)) continue;
+                    if (isStaticOrTransient(field) || field.isSynthetic()) continue;
                     field.setAccessible(true);
                     fields.add(field);
                 }
@@ -246,6 +246,9 @@ public final class ReflectionUtils {
     }
 
     public static boolean deepEquals(Object a, Object b, Predicate<Field> skippedFields) {
+        if (a instanceof LinkedHashMap<?, ?> mapA && b instanceof LinkedHashMap<?, ?> mapB) {
+            return sameEntriesInOrder(mapA, mapB, skippedFields);
+        }
         if (Objects.deepEquals(a, b)) return true;
         if (a == null || b == null) return false;
 
@@ -364,12 +367,28 @@ public final class ReflectionUtils {
         return true;
     }
 
+    private static boolean sameEntriesInOrder(Map<?, ?> mapA, Map<?, ?> mapB, Predicate<Field> skippedFields) {
+        if (mapA.size() != mapB.size()) return false;
+        Iterator<? extends Map.Entry<?, ?>> entriesB = mapB.entrySet().iterator();
+        for (Map.Entry<?, ?> entryA : mapA.entrySet()) {
+            Map.Entry<?, ?> entryB = entriesB.next();
+            if (!Objects.equals(entryA.getKey(), entryB.getKey())) return false;
+            if (!deepEquals(entryA.getValue(), entryB.getValue(), skippedFields)) return false;
+        }
+        return true;
+    }
+
     public static Object readField(Field field, Object instance) {
         try {
             return field.get(instance);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("Field " + field + " is not readable after setAccessible", e);
         }
+    }
+
+    public static Class<?> enumClassOf(Class<?> type) {
+        boolean constantWithBody = type != null && !type.isEnum() && type != Enum.class && Enum.class.isAssignableFrom(type);
+        return constantWithBody ? type.getSuperclass() : type;
     }
 
     /**
@@ -385,15 +404,16 @@ public final class ReflectionUtils {
         if (genericType instanceof ParameterizedType pt) {
             Type[] args = pt.getActualTypeArguments();
             if (args.length > argumentIndex) {
-                Type target = args[argumentIndex];
-                if (target instanceof Class<?> clazz) {
-                    return clazz;
-                }
-                if (target instanceof WildcardType wt && wt.getUpperBounds().length > 0 && wt.getUpperBounds()[0] instanceof Class<?> clazz) {
-                    return clazz;
-                }
+                return rawClassOf(args[argumentIndex], fallback);
             }
         }
+        return fallback;
+    }
+
+    private static Class<?> rawClassOf(Type type, Class<?> fallback) {
+        if (type instanceof Class<?> clazz) return clazz;
+        if (type instanceof ParameterizedType parameterized && parameterized.getRawType() instanceof Class<?> raw) return raw;
+        if (type instanceof WildcardType wildcard && wildcard.getUpperBounds().length > 0) return rawClassOf(wildcard.getUpperBounds()[0], fallback);
         return fallback;
     }
 

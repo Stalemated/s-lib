@@ -51,10 +51,11 @@ final class ContainerFactory {
     }
 
     private static Class<?> requireEnum(Class<?> containerType, Class<?> typeArgument) {
-        if (!typeArgument.isEnum()) {
+        Class<?> enumType = ReflectionUtils.enumClassOf(typeArgument);
+        if (!enumType.isEnum()) {
             throw new IllegalArgumentException(containerType.getSimpleName() + " needs an enum type argument, got " + typeArgument.getName());
         }
-        return typeArgument;
+        return enumType;
     }
 
     @SuppressWarnings("unchecked")

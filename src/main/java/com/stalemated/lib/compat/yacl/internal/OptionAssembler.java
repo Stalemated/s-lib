@@ -6,6 +6,7 @@ import com.stalemated.lib.compat.yacl.registry.YaclControllerRegistry;
 import com.stalemated.lib.config.OptionInfo;
 import com.stalemated.lib.config.annotation.EnabledIf;
 import com.stalemated.lib.config.internal.ConfigSession;
+import com.stalemated.lib.util.internal.ReflectionUtils;
 import dev.isxander.yacl3.api.ListOption;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.controller.StringControllerBuilder;
@@ -117,7 +118,7 @@ public final class OptionAssembler {
     }
 
     private static List<String> valuesOf(String origin, OptionInfo toggle) {
-        Class<?> type = toggle.type();
+        Class<?> type = ReflectionUtils.enumClassOf(toggle.type());
         if (type == boolean.class || type == Boolean.class) {
             return List.of("true", "false");
         }
@@ -128,11 +129,12 @@ public final class OptionAssembler {
     }
 
     public <M, G> Optional<TypeLens<M, G>> lensFor(Class<?> type, YaclOptionMetadata meta) {
-        Optional<TypeLens<M, G>> registered = registry.findLens(type);
-        if (registered.isPresent() || type == null || !type.isEnum()) {
+        Class<?> resolved = ReflectionUtils.enumClassOf(type);
+        Optional<TypeLens<M, G>> registered = registry.findLens(resolved);
+        if (registered.isPresent() || resolved == null || !resolved.isEnum()) {
             return registered;
         }
-        return Optional.of(enumLens(type, meta));
+        return Optional.of(enumLens(resolved, meta));
     }
 
     @SuppressWarnings("unchecked")

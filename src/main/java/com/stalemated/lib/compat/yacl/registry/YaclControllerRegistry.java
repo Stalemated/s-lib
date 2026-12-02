@@ -333,18 +333,19 @@ public class YaclControllerRegistry {
     @SuppressWarnings("unchecked")
     public <E> E resolveInitialValue(Class<?> elementType) {
         if (elementType == null) return null;
-        Supplier<?> supplier = ReflectionUtils.findAssignable(initialSuppliers, elementType);
+        Class<?> type = ReflectionUtils.enumClassOf(elementType);
+        Supplier<?> supplier = ReflectionUtils.findAssignable(initialSuppliers, type);
         if (supplier != null) {
             return (E) supplier.get();
         }
-        if (elementType.isEnum()) {
-            Object[] constants = elementType.getEnumConstants();
+        if (type.isEnum()) {
+            Object[] constants = type.getEnumConstants();
             if (constants != null && constants.length > 0) {
                 return (E) constants[0];
             }
         }
-        if (ReflectionUtils.hasNoArgsConstructor(elementType)) {
-            return (E) ReflectionUtils.tryInstantiate(elementType);
+        if (ReflectionUtils.hasNoArgsConstructor(type)) {
+            return (E) ReflectionUtils.tryInstantiate(type);
         }
         return null;
     }

@@ -70,8 +70,9 @@ public final class TypeCoercionUtils {
     }
 
     private static Function<String, Object> parserFor(Class<?> targetType) {
-        return targetType.isEnum()
-                ? value -> parseEnum(targetType, value)
+        Class<?> enumType = ReflectionUtils.enumClassOf(targetType);
+        return enumType.isEnum()
+                ? value -> parseEnum(enumType, value)
                 : PARSERS.get(targetType);
     }
 

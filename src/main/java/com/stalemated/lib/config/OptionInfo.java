@@ -270,7 +270,7 @@ public class OptionInfo implements ConfigNode {
      * @return {@code true} for enum options
      */
     public boolean isEnum() {
-        return type != null && type.isEnum();
+        return type != null && ReflectionUtils.enumClassOf(type).isEnum();
     }
 
     /**
