@@ -42,7 +42,7 @@ final class PatternAdapter implements JsonSerializer<Pattern>, JsonDeserializer<
     @Override
     public Pattern deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
         if (json.isJsonPrimitive()) {
-            return compile(json, json.getAsString(), 0);
+            return compile(json, SLibGsonDefaults.stringOf(json, "a regex"), 0);
         }
         if (!json.isJsonObject() || !json.getAsJsonObject().has(PATTERN)) {
             throw new JsonParseException(json + " is not a regex");
@@ -50,7 +50,7 @@ final class PatternAdapter implements JsonSerializer<Pattern>, JsonDeserializer<
 
         JsonObject object = json.getAsJsonObject();
         JsonElement pattern = object.get(PATTERN);
-        return compile(pattern, SLibGsonDefaults.textOf(pattern, "a regex"), flagsOf(object));
+        return compile(pattern, SLibGsonDefaults.stringOf(pattern, "a regex"), flagsOf(object));
     }
 
     private static int flagsOf(JsonObject object) {
@@ -69,7 +69,7 @@ final class PatternAdapter implements JsonSerializer<Pattern>, JsonDeserializer<
 
     private static RegexFlag flagNamed(JsonElement name) {
         try {
-            return RegexFlag.named(SLibGsonDefaults.textOf(name, "a regex flag"));
+            return RegexFlag.named(SLibGsonDefaults.stringOf(name, "a regex flag"));
         } catch (IllegalArgumentException e) {
             throw new JsonParseException(name + " is not a regex flag, expected one of " + Arrays.toString(RegexFlag.values()), e);
         }
