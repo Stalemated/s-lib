@@ -143,11 +143,9 @@ final class Json5KeyLayout {
         }
 
         private void requireNoCaseTwin(String name) {
-            for (String taken : children.keySet()) {
-                if (!taken.equals(name) && taken.equalsIgnoreCase(name)) {
-                    throw new IllegalArgumentException(description + " has keys that differ only by case: '" + taken + "' and '" + name + "'; a JSON5 file cannot hold both");
-                }
-            }
+            CaseTwins.of(children.keySet(), name).ifPresent(taken -> {
+                throw new IllegalArgumentException(description + " has keys that differ only by case: '" + taken + "' and '" + name + "'; a JSON5 file cannot hold both");
+            });
         }
 
         private Key childNamed(String name) {

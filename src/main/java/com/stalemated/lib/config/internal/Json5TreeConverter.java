@@ -56,9 +56,7 @@ final class Json5TreeConverter {
     }
 
     private static String caseTwinOf(com.google.gson.JsonObject entries, String key) {
-        return entries.keySet().stream()
-                .filter(other -> !other.equals(key) && other.equalsIgnoreCase(key))
-                .findFirst()
+        return CaseTwins.of(entries.keySet(), key)
                 .orElseThrow(() -> new IllegalStateException("No key of the map differs only by case from '" + key + "'"));
     }
 

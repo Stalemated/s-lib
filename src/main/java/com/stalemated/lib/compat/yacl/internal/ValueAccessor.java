@@ -1,6 +1,7 @@
 package com.stalemated.lib.compat.yacl.internal;
 
 import com.stalemated.lib.config.OptionInfo;
+import com.stalemated.lib.config.internal.CaseTwins;
 import com.stalemated.lib.config.internal.ConfigSession;
 
 import java.util.ArrayList;
@@ -132,10 +133,12 @@ public final class ValueAccessor<M> {
         if (entryKey == null || entryKey.isBlank()) {
             return Optional.of("Key of a new '" + mapInfo.getKey() + "' entry must not be blank, got '" + entryKey + "'");
         }
-        if (mapOrDefaults(session, mapInfo).containsKey(entryKey)) {
+        Map<?, ?> entries = mapOrDefaults(session, mapInfo);
+        if (entries.containsKey(entryKey)) {
             return Optional.of("Key of a new '" + mapInfo.getKey() + "' entry must not be in the map already, got '" + entryKey + "'");
         }
-        return Optional.empty();
+        return CaseTwins.of(entries.keySet().stream().map(String::valueOf).toList(), entryKey)
+                .map(twin -> "Key of a new '" + mapInfo.getKey() + "' entry must not differ only by case from '" + twin + "', got '" + entryKey + "'");
     }
 
     public static Optional<String> addMapEntry(ConfigSession<?> session, OptionInfo mapInfo, String entryKey, Object entry) {
