@@ -32,6 +32,7 @@ public final class YaclBindingSynchronizer {
     private final ConfigSession<?> session;
     private final Map<String, List<SlottedOption>> optionsByContainer = new HashMap<>();
     private final Map<String, List<Dependent>> dependentsByToggle = new HashMap<>();
+    private boolean copyingPendingValue;
 
     private record SlottedOption(SyncSlot slot, Option<?> option, Runnable forgetCachedValue) {}
 
@@ -93,10 +94,32 @@ public final class YaclBindingSynchronizer {
             }
         });
         if (isWholeOption(slot)) {
-            built.addEventListener((opt, event) -> dependentsByToggle.getOrDefault(slot.container(), List.of())
-                    .forEach(dependent -> dependent.follow(toggle -> toggle.getKey().equals(slot.container()) ? opt.pendingValue() : currentValue(toggle))));
+            built.addEventListener((opt, event) -> {
+                List<Dependent> dependents = dependentsByToggle.getOrDefault(slot.container(), List.of());
+                if (dependents.isEmpty()) return;
+                copyPendingValueToTwins(slot, built);
+                dependents.forEach(dependent -> dependent.follow(toggle -> toggle.getKey().equals(slot.container()) ? opt.pendingValue() : currentValue(toggle)));
+            });
         }
         return built;
+    }
+
+    private void copyPendingValueToTwins(SyncSlot slot, Option<?> source) {
+        if (copyingPendingValue) return;
+        copyingPendingValue = true;
+        try {
+            for (SlottedOption twin : optionsByContainer.getOrDefault(slot.container(), List.of())) {
+                if (twin.option() == source || !twin.slot().equals(slot)) continue;
+                if (!Objects.equals(twin.option().pendingValue(), source.pendingValue())) requestSet(twin.option(), source.pendingValue());
+            }
+        } finally {
+            copyingPendingValue = false;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void requestSet(Option<?> option, Object value) {
+        ((Option<Object>) option).requestSet(value);
     }
 
     public void enableWhen(Option<?> dependent, boolean allowed, List<ToggleCondition> conditions) {

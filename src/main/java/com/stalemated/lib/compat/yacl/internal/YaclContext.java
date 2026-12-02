@@ -102,7 +102,12 @@ public record YaclContext<T>(
         return new OptionAssembler(session, synchronizer, controllerRegistry);
     }
 
+    public static String nestPath(String prefix) {
+        return prefix.endsWith(".") ? prefix.substring(0, prefix.length() - 1) : prefix;
+    }
+
     public Optional<CategoryNode> nestedCategory(String path) {
+        if (path.isEmpty()) return Optional.empty();
         ConfigNode current = session.getOptionTree().getSchemaRoot();
         for (String part : path.split("\\.")) {
             if (!(current instanceof CategoryNode category)) return Optional.empty();

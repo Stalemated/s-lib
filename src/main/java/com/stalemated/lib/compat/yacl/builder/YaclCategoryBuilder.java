@@ -235,20 +235,21 @@ public class YaclCategoryBuilder<T> {
      * @throws UnsupportedOperationException if an option under it has no controller
      */
     public YaclCategoryBuilder<T> nested(String nestPrefix, Consumer<YaclGroupBuilder<T>> customizer) {
-        CategoryNode catNode = context.nestedCategory(nestPrefix)
+        String path = YaclContext.nestPath(nestPrefix);
+        CategoryNode catNode = context.nestedCategory(path)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown nested category key: '" + nestPrefix + "'"));
-        String groupKey = catNode.hasTitle() ? catNode.title() : nestPrefix;
+        String groupKey = catNode.hasTitle() ? catNode.title() : path;
         YaclGroupBuilder<T> builder = new YaclGroupBuilder<>(context, context.namingStrategy().groupName(context.translationPrefix(), groupKey));
         builder.collapsed(false);
         builder.description(context.namingStrategy().groupDescription(context.translationPrefix(), groupKey));
-        builder.includePrefix(nestPrefix);
+        builder.includePrefix(path);
         if (customizer != null) {
             customizer.accept(builder);
         }
         builder.buildUnlessEmpty().ifPresent(groups::add);
 
         // Emit any Collection or Map options nested under this prefix as sibling YACL groups
-        String cleanPrefix = nestPrefix.endsWith(".") ? nestPrefix : nestPrefix + ".";
+        String cleanPrefix = path + ".";
         for (OptionInfo info : context.session().getOptionTree().all()) {
             if (info.getKey().startsWith(cleanPrefix) && (info.isCollection() || info.isMap())) {
                 emitCollectionOrMapOption(info);

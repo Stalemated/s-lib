@@ -288,16 +288,17 @@ public class YaclGroupBuilder<T> {
      * @throws UnsupportedOperationException when the screen is built, if an option has no controller
      */
     public YaclGroupBuilder<T> includePrefix(String prefix) {
-        String cleanPrefix = prefix.endsWith(".") ? prefix : prefix + ".";
+        String path = YaclContext.nestPath(prefix);
+        String cleanPrefix = path + ".";
         actions.add(list -> {
             Collection<OptionInfo> options = context.session().getOptionTree().all();
-            boolean matches = context.nestedCategory(prefix).isPresent()
-                    || options.stream().anyMatch(info -> info.getKey().startsWith(cleanPrefix) || info.getKey().equals(prefix));
+            boolean matches = context.nestedCategory(path).isPresent()
+                    || options.stream().anyMatch(info -> info.getKey().startsWith(cleanPrefix) || info.getKey().equals(path));
             if (!matches) {
                 throw new IllegalArgumentException("No config option or nested category matches prefix '" + prefix + "' in OptionGroup '" + groupName() + "'");
             }
             for (OptionInfo info : options) {
-                if (info.getKey().startsWith(cleanPrefix) || info.getKey().equals(prefix)) {
+                if (info.getKey().startsWith(cleanPrefix) || info.getKey().equals(path)) {
                     if (info.isCollection() || info.isMap()) {
                         continue;
                     }
