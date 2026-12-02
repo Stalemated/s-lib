@@ -287,7 +287,7 @@ public class OptionInfo implements ConfigNode {
      *                          is not of the root class
      */
     public Object getValue(Object rootInstance) {
-        if (isTemplate) throw new UnsupportedOperationException("Cannot read value directly from an OptionInfo template.");
+        if (isTemplate) throw new UnsupportedOperationException("Cannot read config option '" + key + "' directly from an OptionInfo template");
         if (rootInstance == null) return defaultCopy();
 
         try {
@@ -315,7 +315,7 @@ public class OptionInfo implements ConfigNode {
      *                          the wrong type
      */
     public void setValue(Object rootInstance, Object value) {
-        if (isTemplate) throw new UnsupportedOperationException("Cannot set value directly on an OptionInfo template.");
+        if (isTemplate) throw new UnsupportedOperationException("Cannot set config option '" + key + "' directly on an OptionInfo template");
         if (rootInstance == null) return;
 
         Object clamped = clampValue(value);
@@ -323,7 +323,8 @@ public class OptionInfo implements ConfigNode {
             Object target = resolveTargetObject(rootInstance, true);
             field.set(target, clamped);
         } catch (Exception e) {
-            throw new RuntimeException("Failed to set config option: " + key, e);
+            String valueClass = value == null ? "null" : value.getClass().getName();
+            throw new RuntimeException("Failed to set config option '" + key + "': expected " + field.getGenericType().getTypeName() + ", got " + value + " (" + valueClass + ")", e);
         }
     }
 

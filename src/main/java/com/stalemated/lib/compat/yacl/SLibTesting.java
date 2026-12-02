@@ -2,11 +2,13 @@ package com.stalemated.lib.compat.yacl;
 
 import com.google.gson.JsonParser;
 import com.stalemated.lib.compat.yacl.builder.YaclScreenBuilder;
+import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.LabelOption;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
+import dev.isxander.yacl3.gui.controllers.ActionController;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
@@ -75,19 +77,30 @@ public final class SLibTesting {
         Set<String> keys = new HashSet<>();
         for (ConfigCategory category : lib.categories()) {
             collectKeys(category.name(), keys);
+            collectKeys(category.tooltip(), keys);
             for (OptionGroup group : category.groups()) {
                 if (!group.isRoot()) {
                     collectKeys(group.name(), keys);
+                    collectKeys(group.description().text(), keys);
                 }
                 for (Option<?> option : group.options()) {
                     collectKeys(option.name(), keys);
+                    collectKeys(option.description().text(), keys);
                     if (option instanceof LabelOption label) {
                         collectKeys(label.label(), keys);
+                    }
+                    if (option instanceof ButtonOption button) {
+                        collectButtonText(button, keys);
                     }
                 }
             }
         }
         return keys;
+    }
+
+    private static void collectButtonText(ButtonOption button, Set<String> keys) {
+        Component text = button.controller().formatValue();
+        if (!ActionController.DEFAULT_TEXT.equals(text)) collectKeys(text, keys);
     }
 
     private static void collectKeys(Component component, Set<String> keys) {
