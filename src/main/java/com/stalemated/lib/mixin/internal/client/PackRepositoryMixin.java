@@ -1,7 +1,7 @@
+//? if fabric {
 package com.stalemated.lib.mixin.internal.client;
 
 import com.stalemated.lib.client.internal.resource.RegisteredClientPackSource;
-import com.stalemated.lib.mixin.RequiresMod;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.RepositorySource;
 import org.spongepowered.asm.mixin.Final;
@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Set;
 
-@RequiresMod("fabricloader")
 @Mixin(PackRepository.class)
 public abstract class PackRepositoryMixin {
 
@@ -28,3 +27,4 @@ public abstract class PackRepositoryMixin {
         sources = RegisteredClientPackSource.withClientPacks(sources);
     }
 }
+//?}

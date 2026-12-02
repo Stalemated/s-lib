@@ -27,7 +27,8 @@
         ]
     },
     "mixins": [
-        "s-lib.mixins.json"
+        "s-lib.mixins.json",
+        "s-lib.fabric.mixins.json"
     ],
     "depends": {
         "fabricloader": ">=${fabric_loader}",

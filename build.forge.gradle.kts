@@ -78,7 +78,7 @@ mixin {
 
 tasks {
     processResources {
-        exclude("fabric.mod.json", "*.ct", "*.classtweaker", "META-INF/neoforge.mods.toml")
+        exclude("fabric.mod.json", "s-lib.fabric.mixins.json", "*.ct", "*.classtweaker", "META-INF/neoforge.mods.toml")
 
         val mixinConfig = destinationDir.resolve("s-lib.mixins.json")
         doLast {
