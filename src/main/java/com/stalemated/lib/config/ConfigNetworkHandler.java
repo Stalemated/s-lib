@@ -112,7 +112,7 @@ final class ConfigNetworkHandler<T> {
         if (changes.isEmpty()) return () -> sendConfigToPlayer(player);
         try {
             manager.applyRemoteOverrides(changes);
-        } catch (UncheckedIOException e) {
+        } catch (UncheckedIOException | IllegalArgumentException e) {
             LOGGER.error("Undid the config change from {} to '{}' because it could not be saved: {}", player, manager.getName(), e.getMessage());
             return () -> sendConfigToPlayer(player);
         }

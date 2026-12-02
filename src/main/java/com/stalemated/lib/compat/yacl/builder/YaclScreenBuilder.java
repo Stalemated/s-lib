@@ -326,7 +326,7 @@ public class YaclScreenBuilder {
         for (ConfigSession<?> session : sessions.values()) {
             try {
                 session.commit();
-            } catch (UncheckedIOException e) {
+            } catch (UncheckedIOException | IllegalArgumentException e) {
                 LOGGER.error("Kept the screen changes of '{}' pending because they could not be saved: {}", session.getManager().getName(), e.getMessage());
             }
         }
