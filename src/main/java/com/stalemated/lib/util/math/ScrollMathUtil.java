@@ -20,13 +20,13 @@ public final class ScrollMathUtil {
      * @return horizontal offset in pixels, from 0 to {@code overflowWidth}
      */
     public static int calculateScrollOffset(int overflowWidth, double speedPixelsPerSecond, long pauseMs, long elapsedTime) {
+        if (overflowWidth <= 0) return 0;
         if (!Double.isFinite(speedPixelsPerSecond) || speedPixelsPerSecond <= 0) {
             throw new IllegalArgumentException("speedPixelsPerSecond must be finite and greater than 0, got " + speedPixelsPerSecond);
         }
         if (pauseMs < 0) {
             throw new IllegalArgumentException("pauseMs must be 0 or greater, got " + pauseMs);
         }
-        if (overflowWidth <= 0) return 0;
 
         double speed = speedPixelsPerSecond / 1000.0;
         long travelTime = MathUtils.clamp((long) (overflowWidth / speed), 1, LONGEST_LEG_MS);
