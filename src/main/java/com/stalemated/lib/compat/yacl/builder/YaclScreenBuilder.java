@@ -314,6 +314,14 @@ public class YaclScreenBuilder {
                 .map(manager -> (SyncedConfigManager<?>) manager);
     }
 
+    ScreenBuild resetToDefaults(ScreenBuild current) {
+        requestDefaultsOfAvailableOptions(current.lib());
+        if (current.entryContainers().isEmpty()) return current;
+        ScreenBuild rebuilt = rebuild(current, current.entryContainers()::resetAll);
+        requestDefaultsOfAvailableOptions(rebuilt.lib());
+        return rebuilt;
+    }
+
     static void requestDefaultsOfAvailableOptions(YetAnotherConfigLib lib) {
         OptionUtils.getFlatOptions(lib).filter(Option::available).forEach(Option::requestSetDefault);
     }

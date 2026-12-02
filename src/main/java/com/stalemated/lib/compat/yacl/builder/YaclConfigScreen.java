@@ -144,8 +144,9 @@ final class YaclConfigScreen extends YACLScreen {
             super.cancelOrReset();
             return;
         }
-        YaclScreenBuilder.requestDefaultsOfAvailableOptions(config);
-        if (!build.entryContainers().isEmpty()) rebuild(build.entryContainers()::resetAll);
+        YaclScreenView view = YaclScreenView.of(this);
+        YaclScreenBuilder.ScreenBuild reset = owner.resetToDefaults(build);
+        if (reset != build) show(reset, view);
     }
 
     @Override
@@ -187,10 +188,14 @@ final class YaclConfigScreen extends YACLScreen {
         *///?}
     }
 
-    @SuppressWarnings("ConstantConditions")
     void rebuild(Runnable change) {
         YaclScreenView view = YaclScreenView.of(this);
-        Screen next = new YaclConfigScreen(owner, owner.rebuild(build, change), parent, view);
+        show(owner.rebuild(build, change), view);
+    }
+
+    @SuppressWarnings("ConstantConditions")
+    private void show(YaclScreenBuilder.ScreenBuild rebuilt, YaclScreenView view) {
+        Screen next = new YaclConfigScreen(owner, rebuilt, parent, view);
         //? if <26.2 {
         minecraft.setScreen(next);
         //?} else {
