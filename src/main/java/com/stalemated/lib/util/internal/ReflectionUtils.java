@@ -1,5 +1,6 @@
 package com.stalemated.lib.util.internal;
 
+import com.google.gson.internal.LinkedTreeMap;
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.reflect.Field;
@@ -231,10 +232,10 @@ public final class ReflectionUtils {
     }
 
     public static boolean deepEquals(Object a, Object b, Predicate<Field> skippedFields) {
-        if (a instanceof LinkedHashMap<?, ?> mapA && b instanceof LinkedHashMap<?, ?> mapB) {
-            return sameEntriesInOrder(mapA, mapB, skippedFields);
+        if (keepsInsertionOrder(a) && keepsInsertionOrder(b)) {
+            return sameEntriesInOrder((Map<?, ?>) a, (Map<?, ?>) b, skippedFields);
         }
-        if (Objects.deepEquals(a, b)) return true;
+        if (!holdsElements(a) && Objects.deepEquals(a, b)) return true;
         if (a == null || b == null) return false;
 
         if (a instanceof Pattern patternA && b instanceof Pattern patternB) {
@@ -350,6 +351,14 @@ public final class ReflectionUtils {
             if (!deepEquals(readField(field, a), readField(field, b), skippedFields)) return false;
         }
         return true;
+    }
+
+    private static boolean keepsInsertionOrder(Object value) {
+        return value instanceof LinkedHashMap<?, ?> || value instanceof LinkedTreeMap<?, ?>;
+    }
+
+    private static boolean holdsElements(Object value) {
+        return value instanceof Collection<?> || value instanceof Map<?, ?>;
     }
 
     private static boolean sameEntriesInOrder(Map<?, ?> mapA, Map<?, ?> mapB, Predicate<Field> skippedFields) {
