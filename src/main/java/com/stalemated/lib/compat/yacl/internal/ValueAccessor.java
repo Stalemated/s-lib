@@ -56,8 +56,6 @@ public final class ValueAccessor<M> {
                 SyncSlot.of(mapInfo.getKey()).withEntry(entryKey),
                 () -> mapOrDefaults(session, mapInfo).get(entryKey),
                 item -> {
-                    Map<?, ?> stored = session.get(mapInfo);
-                    if (item != null && stored != null && stored.get(entryKey) == item) return;
                     Map<Object, Object> updated = new LinkedHashMap<>(mapOrDefaults(session, mapInfo));
                     updated.put(entryKey, item);
                     session.set(mapInfo, mapInfo.isSortedMap() ? new TreeMap<>(updated) : updated);
@@ -76,8 +74,6 @@ public final class ValueAccessor<M> {
                     return index < list.size() ? list.get(index) : null;
                 },
                 item -> {
-                    List<?> stored = session.get(listInfo);
-                    if (item != null && stored != null && index < stored.size() && stored.get(index) == item) return;
                     List<Object> updated = new ArrayList<>(listOrDefaults(session, listInfo));
                     updated.set(index, item);
                     session.set(listInfo, updated);
