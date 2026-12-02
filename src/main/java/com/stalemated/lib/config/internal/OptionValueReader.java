@@ -74,9 +74,54 @@ final class OptionValueReader {
         if (template instanceof OptionInfo container && (container.isCollection() || container.isMap())) {
             return readValue(container, elementType, path, raw, report);
         }
-        Object element = parseOrSalvage(template, elementType, path, raw, report);
-        reportUnknownKeys(template, path, raw, report);
+        JsonElement own = withoutShadowedAliases(template, raw, report);
+        Object element = parseOrSalvage(template, elementType, path, own, report);
+        reportUnknownKeys(template, path, own, report);
         return element;
+    }
+
+    private JsonElement withoutShadowedAliases(ConfigNode template, JsonElement raw, LoadReport report) {
+        if (template instanceof CategoryNode category && raw instanceof JsonObject fields) {
+            return ownFieldsOf(category, fields, report);
+        }
+        if (!(template instanceof OptionInfo container) || container.getElementTemplate() == null) return raw;
+
+        ConfigNode elementTemplate = container.getElementTemplate();
+        if (raw instanceof JsonArray elements) {
+            JsonArray own = new JsonArray();
+            elements.forEach(element -> own.add(withoutShadowedAliases(elementTemplate, element, report)));
+            return own;
+        }
+        if (raw instanceof JsonObject entries) {
+            JsonObject own = new JsonObject();
+            entries.forEach((key, value) -> own.put(key, withoutShadowedAliases(elementTemplate, value, report)));
+            return own;
+        }
+        return raw;
+    }
+
+    private JsonObject ownFieldsOf(CategoryNode category, JsonObject fields, LoadReport report) {
+        Map<String, Field> fieldsByJsonName = fieldsByClass.computeIfAbsent(category.type(), this::indexSerializedFields);
+        JsonObject own = new JsonObject();
+        for (Map.Entry<String, JsonElement> entry : fields.entrySet()) {
+            Field field = fieldsByJsonName.get(entry.getKey());
+            if (field == null) {
+                own.put(entry.getKey(), entry.getValue());
+            } else if (isShadowed(entry.getKey(), field, fields)) {
+                report.requireMigration();
+            } else {
+                own.put(entry.getKey(), withoutShadowedAliases(category.getChild(field.getName()), entry.getValue(), report));
+            }
+        }
+        return own;
+    }
+
+    private boolean isShadowed(String key, Field field, JsonObject fields) {
+        for (String name : layout.namesOf(field)) {
+            if (name.equals(key)) return false;
+            if (fields.containsKey(name)) return true;
+        }
+        return false;
     }
 
     private Object parseOrSalvage(ConfigNode template, Type elementType, String path, JsonElement raw, LoadReport report) {
