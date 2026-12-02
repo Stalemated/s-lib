@@ -155,21 +155,6 @@ public final class ReflectionUtils {
     }
 
     /**
-     * Checks if a class has a public no-argument constructor.
-     *
-     * @param clazz The class to check.
-     * @return True if it has a public no-argument constructor, false otherwise.
-     */
-    public static boolean hasPublicNoArgsConstructor(Class<?> clazz) {
-        try {
-            var constructor = clazz.getConstructor();
-            return Modifier.isPublic(constructor.getModifiers());
-        } catch (NoSuchMethodException e) {
-            return false;
-        }
-    }
-
-    /**
      * Checks if a class has any declared no-argument constructor regardless of visibility.
      *
      * @param clazz The class to check.
