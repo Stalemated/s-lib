@@ -92,7 +92,7 @@ public final class TooltipStyleUtils {
      */
     public static Optional<FormattedCharSequence> getExtractedTextValue(ClientTooltipComponent comp) {
         if (comp instanceof OrderedTextTooltipComponentAccessor accessor) {
-            return Optional.ofNullable(accessor.getText());
+            return Optional.ofNullable(accessor.s_lib$getText());
         }
         return Optional.empty();
     }
