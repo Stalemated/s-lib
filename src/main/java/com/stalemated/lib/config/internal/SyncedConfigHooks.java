@@ -17,5 +17,7 @@ public interface SyncedConfigHooks {
 
     void onClientDisconnect();
 
+    void onServerStopped();
+
     void unregisterReceivers();
 }

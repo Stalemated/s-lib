@@ -58,7 +58,7 @@ implements ClientModInitializer
     @Override
     public void onInitializeClient() {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
-                client.execute(() -> ConfigRegistry.onClientJoin(client.hasSingleplayerServer())));
+                ConfigRegistry.onClientJoin(client.hasSingleplayerServer()));
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 client.execute(ConfigRegistry::onClientDisconnect));

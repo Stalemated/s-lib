@@ -161,14 +161,16 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
         informedConfigs.remove(playerId);
     }
 
+    private void forgetInformedConfigs() {
+        informedConfigs.clear();
+    }
+
     void acceptServerConfig(T serverConfig, boolean canChangeOverrides) {
         switchView(new SyncView<>(ConnectionState.MULTIPLAYER_MODDED, serverConfig, canChangeOverrides));
     }
 
     void onClientJoinMultiplayer() {
-        if (view.state() != ConnectionState.MULTIPLAYER_MODDED) {
-            switchView(new SyncView<>(ConnectionState.MULTIPLAYER_UNMODDED, configWithDefaultOverrides(), false));
-        }
+        switchView(new SyncView<>(ConnectionState.MULTIPLAYER_UNMODDED, configWithDefaultOverrides(), false));
     }
 
     void onClientJoinSingleplayer() {
@@ -266,8 +268,21 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
         try {
             localManager.save();
         } finally {
+            copyLocalOptionsIntoServerView();
             fireChanged();
         }
+    }
+
+    private void copyLocalOptionsIntoServerView() {
+        T serverConfig = view.serverConfig();
+        if (serverConfig == null) return;
+        for (OptionInfo option : getOptionTree().all()) {
+            if (option.getSyncMode() != SyncMode.OVERRIDE_CLIENT) option.setValue(serverConfig, copyOf(option, option.getValue(local())));
+        }
+    }
+
+    private Object copyOf(OptionInfo option, Object value) {
+        return getOptionTree().deepCopy().of(value, option.genericType());
     }
 
     void fireChanged() {
@@ -347,7 +362,7 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
         batch.writes.set(option, local(), value);
         T serverConfig = view.serverConfig();
         if (serverConfig != null) {
-            batch.writes.set(option, serverConfig, value);
+            batch.writes.set(option, serverConfig, copyOf(option, value));
         }
         batch.localChanged = true;
     }
@@ -363,10 +378,7 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
     private void applyOverrideChange(OptionChange change, SyncBatch batch) {
         switch (view.state()) {
             case MULTIPLAYER_MODDED -> applyServerOverride(change, batch);
-            case MULTIPLAYER_UNMODDED -> {
-                localManager.logger().warn("Cannot modify synced option '{}' while connected to an unmodded server.", change.option().getKey());
-                batch.rejected = true;
-            }
+            case MULTIPLAYER_UNMODDED -> localManager.logger().warn("Cannot modify synced option '{}' while connected to an unmodded server.", change.option().getKey());
             case SINGLEPLAYER -> {
                 applyLocalChange(change.option(), change.clampedValue(), batch);
                 batch.requestOverrideBroadcast = true;
@@ -388,12 +400,10 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
 
     private void flush(SyncBatch batch) {
         if (!batch.serverOverrides.isEmpty()) {
-            boolean sent = sendOverridesToServer(batch.serverOverrides);
-            batch.overridesApplied = sent;
-            batch.rejected |= !sent;
+            batch.overridesApplied = sendOverridesToServer(batch.serverOverrides);
         }
 
-        if (batch.localChanged || batch.overridesApplied || batch.rejected) {
+        if (batch.localChanged || batch.overridesApplied) {
             fireChanged();
         }
 
@@ -474,6 +484,11 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
         }
 
         @Override
+        public void onServerStopped() {
+            forgetInformedConfigs();
+        }
+
+        @Override
         public void unregisterReceivers() {
             networkHandler.unregisterReceivers();
         }
@@ -493,7 +508,6 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
         boolean sendInform = false;
         boolean requestOverrideBroadcast = false;
         boolean broadcastToClients = false;
-        boolean rejected = false;
         boolean overridesApplied = false;
     }
 }

@@ -37,6 +37,7 @@ public final class ConfigRegistry {
 
     public static void onServerStopped() {
         currentServer = null;
+        notifySynced(SyncedConfigHooks::onServerStopped, () -> "Failed to clear the informed configs after the server stopped");
     }
 
     public static synchronized void claimFile(ConfigManager<?> manager, Path configPath) {
