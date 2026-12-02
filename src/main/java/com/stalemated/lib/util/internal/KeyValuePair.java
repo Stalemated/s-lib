@@ -97,7 +97,7 @@ public record KeyValuePair(String key, String value) {
     }
 
     private static boolean requiresQuotes(String key) {
-        return key.contains(":") || key.contains(" ") || key.contains("\"") || key.contains("'") || key.contains("\\");
+        return key.isEmpty() || key.contains(":") || key.contains(" ") || key.contains("\"") || key.contains("'") || key.contains("\\");
     }
 
     private static KeyValuePair parseQuoted(String trimmed) {
@@ -106,9 +106,7 @@ public record KeyValuePair(String key, String value) {
             throw new IllegalArgumentException("Unclosed quote in '" + trimmed + "'");
         }
 
-        String key = StringUtils.stripQuotes(trimmed.substring(0, end + 1)).trim();
-        if (key.isEmpty()) return parseUnquoted(trimmed);
-
+        String key = StringUtils.stripQuotes(trimmed.substring(0, end + 1));
         String rest = trimmed.substring(end + 1).trim();
         if (rest.isEmpty()) return new KeyValuePair(key, "");
         if (!rest.startsWith(":")) {
