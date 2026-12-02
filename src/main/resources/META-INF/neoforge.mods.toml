@@ -30,3 +30,10 @@ type = "required"
 versionRange = "${minecraft}"
 ordering = "NONE"
 side = "BOTH"
+
+[[dependencies.s_lib]]
+modId = "yet_another_config_lib_v3"
+type = "optional"
+versionRange = "[${yacl_min},)"
+ordering = "NONE"
+side = "CLIENT"

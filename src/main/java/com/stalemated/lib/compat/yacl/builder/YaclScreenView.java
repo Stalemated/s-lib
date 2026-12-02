@@ -15,31 +15,44 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 //?}
 
 import java.util.List;
+//? if yacl: >=3.9.0 {
+/*import java.util.stream.Stream;
+*///?}
 
+//? if yacl: <3.9.0 {
 record YaclScreenView(int tab, double scroll, List<String> searchesByTab, List<GroupExpansion> groupsByTab) {
     static final YaclScreenView FIRST_TAB = new YaclScreenView(0, 0, List.of(), List.of());
+//?} else {
+/*record YaclScreenView(int tab, double scroll, String search, List<GroupExpansion> groupsByTab) {
+    static final YaclScreenView FIRST_TAB = new YaclScreenView(0, 0, "", List.of());
+*///?}
 
     static YaclScreenView of(YACLScreen screen) {
         List<Tab> tabs = screen.tabNavigationBar.getTabs();
         Tab current = screen.tabManager.getCurrentTab();
         int tab = Math.max(tabs.indexOf(current), 0);
         double scroll = current instanceof YACLScreen.CategoryTab categoryTab ? scrollOf(optionListOf(categoryTab)) : 0;
-        List<String> searchesByTab = tabs.stream().map(YaclScreenView::searchOf).toList();
         List<GroupExpansion> groupsByTab = tabs.stream().map(YaclScreenView::expansionOf).toList();
-        return new YaclScreenView(tab, scroll, searchesByTab, groupsByTab);
+        //? if yacl: <3.9.0 {
+        return new YaclScreenView(tab, scroll, tabs.stream().map(YaclScreenView::searchOf).toList(), groupsByTab);
+        //?} else {
+        /*return new YaclScreenView(tab, scroll, searchShownOn(current, tabs), groupsByTab);
+        *///?}
     }
 
     void restore(YACLScreen screen) {
         List<Tab> tabs = screen.tabNavigationBar.getTabs();
+        //? if yacl: >=3.9.0 {
+        /*if (!search.isEmpty()) screen.updateGlobalSearch(search);
+        *///?}
         for (int index = 0; index < Math.min(groupsByTab.size(), tabs.size()); index++) {
             if (tabs.get(index) instanceof YACLScreen.CategoryTab categoryTab) {
+                //? if yacl: <3.9.0 {
                 restoreSearch(categoryTab, searchesByTab.get(index));
+                //?}
                 restoreGroups(optionListOf(categoryTab), groupsByTab.get(index));
             }
         }
-        //? if yacl: >=3.9.0 {
-        /*screen.tabNavigationBar.updateTabNames();
-        *///?}
         if (tab < tabs.size() && tabs.get(tab) instanceof YACLScreen.CategoryTab categoryTab) {
             restoreScroll(screen, optionListOf(categoryTab));
         }
@@ -49,15 +62,20 @@ record YaclScreenView(int tab, double scroll, List<String> searchesByTab, List<G
         return tab instanceof YACLScreen.CategoryTab categoryTab ? searchFieldOf(categoryTab).getValue() : "";
     }
 
+    //? if yacl: <3.9.0 {
     private static void restoreSearch(YACLScreen.CategoryTab tab, String search) {
         if (search.isEmpty()) return;
-        //? if yacl: <3.9.0 {
         searchFieldOf(tab).setValue(search);
-        //?} else {
-        /*searchFieldOf(tab).setValueDoNotUpdate(search);
-        optionListOf(tab).updateSearchQuery(search);
-        *///?}
     }
+    //?} else {
+    /*private static String searchShownOn(Tab current, List<Tab> tabs) {
+        return Stream.concat(Stream.of(current), tabs.stream())
+                .filter(YACLScreen.CategoryTab.class::isInstance)
+                .map(YaclScreenView::searchOf)
+                .findFirst()
+                .orElse("");
+    }
+    *///?}
 
     private void restoreScroll(YACLScreen screen, OptionListWidget list) {
         //? if yacl: <3.8.0 {
@@ -89,11 +107,12 @@ record YaclScreenView(int tab, double scroll, List<String> searchesByTab, List<G
     }
 
     private static void restoreGroups(OptionListWidget list, GroupExpansion saved) {
-        for (int index = 0; index < separatorsOf(list).size(); index++) {
-            List<OptionListWidget.GroupSeparatorEntry> separators = separatorsOf(list);
+        List<OptionListWidget.GroupSeparatorEntry> separators = separatorsOf(list);
+        List<String> names = namesOf(separators);
+        for (int index = 0; index < separators.size(); index++) {
             OptionListWidget.GroupSeparatorEntry separator = separators.get(index);
             if (isUnavailableList(separator)) continue;
-            saved.expandedAt(namesOf(separators), index).ifPresent(separator::setExpanded);
+            saved.expandedAt(names, index).ifPresent(separator::setExpanded);
         }
     }
 

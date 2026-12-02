@@ -34,5 +34,8 @@
         "minecraft": "${minecraft}",
         "java": ">=${java_version}",
         "fabric-api": "*"
+    },
+    "breaks": {
+        "yet_another_config_lib_v3": "<${yacl_min}"
     }
 }

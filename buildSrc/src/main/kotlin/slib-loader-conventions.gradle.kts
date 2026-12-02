@@ -62,6 +62,7 @@ tasks {
                 "deps.fabric_loader must start with major.minor, got $fabricLoader"
             }.value,
             "neoforge" to sc.properties.get<String>("mod.neoforge_compat"),
+            "yacl_min" to sc.properties.get<String>("mod.yacl_min"),
             "icon_key" to if (sc.current.parsed >= "26.2") "iconFile" else "logoFile",
         )
 
