@@ -7,6 +7,7 @@ import blue.endless.jankson.JsonObject;
 import blue.endless.jankson.JsonPrimitive;
 import com.stalemated.lib.config.OptionInfo;
 
+import java.math.BigInteger;
 import java.util.Map;
 
 final class Json5TreeConverter {
@@ -81,6 +82,8 @@ final class Json5TreeConverter {
 
     private static JsonPrimitive number(String literal) {
         boolean integral = literal.chars().allMatch(c -> c == '-' || Character.isDigit(c));
-        return integral ? JsonPrimitive.of(Long.valueOf(literal)) : JsonPrimitive.of(Double.valueOf(literal));
+        if (!integral) return JsonPrimitive.of(Double.valueOf(literal));
+        BigInteger value = new BigInteger(literal);
+        return value.bitLength() < Long.SIZE ? JsonPrimitive.of(value.longValue()) : JsonPrimitive.of(literal);
     }
 }
