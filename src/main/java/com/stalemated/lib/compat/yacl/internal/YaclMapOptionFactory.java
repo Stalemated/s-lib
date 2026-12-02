@@ -113,7 +113,8 @@ public record YaclMapOptionFactory<T>(YaclContext<T> context) {
                     (item, list) -> binding.setter().accept((N) item, new ArrayList<>(list)),
                     binding.newEntry()
             );
-            List<Object> defaultList = copyOf(defaultMap.containsKey(entryKey) ? binding.getter().apply(defaultMap.get(entryKey)) : null);
+            N defaultEntry = defaultMap.get(entryKey);
+            List<Object> defaultList = copyOf(defaultEntry != null ? binding.getter().apply(defaultEntry) : null);
             options.add(assembler.list(meta, mapInfo, projected, elementText, defaultList, initialElement, null));
         }
 
