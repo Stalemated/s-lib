@@ -164,7 +164,7 @@ public final class LocalConfigManager<T> implements ConfigManager<T> {
      */
     public void reload() {
         requireRegistered();
-        T previous = provider.instance();
+        T previous = cloneConfig(provider.instance());
         load();
         if (!optionTree.findChanges(previous, provider.instance()).isEmpty()) fireChanged();
     }
