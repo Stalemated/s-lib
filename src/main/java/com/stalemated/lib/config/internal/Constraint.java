@@ -4,6 +4,8 @@ import com.stalemated.lib.util.math.MathUtils;
 import com.stalemated.lib.util.internal.ReflectionUtils;
 
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -68,14 +70,14 @@ public sealed interface Constraint permits Constraint.None, Constraint.Finite, C
     record IntRange(int min, int max, int step) implements Constraint {
         @Override
         public Object apply(Object value) {
-            return value instanceof Number number ? MathUtils.clamp(number.intValue(), min, max) : value;
+            return value instanceof Number number ? (int) saturate(number, min, max) : value;
         }
     }
 
     record LongRange(long min, long max, long step) implements Constraint {
         @Override
         public Object apply(Object value) {
-            return value instanceof Number number ? MathUtils.clamp(number.longValue(), min, max) : value;
+            return value instanceof Number number ? saturate(number, min, max) : value;
         }
     }
 
@@ -177,6 +179,22 @@ public sealed interface Constraint permits Constraint.None, Constraint.Finite, C
         public boolean clamps() {
             return byField.values().stream().anyMatch(Constraint::clamps);
         }
+    }
+
+    private static long saturate(Number number, long min, long max) {
+        double approximate = requireNumber(number).doubleValue();
+        if (Double.isInfinite(approximate)) return approximate > 0 ? max : min;
+        BigDecimal exact = exactValueOf(number);
+        if (exact.compareTo(BigDecimal.valueOf(min)) <= 0) return min;
+        if (exact.compareTo(BigDecimal.valueOf(max)) >= 0) return max;
+        return exact.longValue();
+    }
+
+    private static BigDecimal exactValueOf(Number number) {
+        if (number instanceof BigDecimal decimal) return decimal;
+        if (number instanceof BigInteger integer) return new BigDecimal(integer);
+        if (number instanceof Double || number instanceof Float) return new BigDecimal(number.doubleValue());
+        return new BigDecimal(number.toString());
     }
 
     private static Number requireNumber(Number number) {
