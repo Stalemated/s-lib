@@ -32,6 +32,7 @@ import java.util.function.Function;
 public record YaclContext<T>(
         ConfigSession<T> session,
         YaclBindingSynchronizer synchronizer,
+        EntryContainers entryContainers,
         String translationPrefix,
         YaclNamingStrategy namingStrategy,
         YaclControllerRegistry controllerRegistry,
@@ -40,6 +41,7 @@ public record YaclContext<T>(
     public YaclContext {
         Objects.requireNonNull(session, "session cannot be null");
         Objects.requireNonNull(synchronizer, "synchronizer cannot be null");
+        Objects.requireNonNull(entryContainers, "entryContainers cannot be null");
         Objects.requireNonNull(translationPrefix, "translationPrefix cannot be null");
         Objects.requireNonNull(namingStrategy, "namingStrategy cannot be null");
         Objects.requireNonNull(controllerRegistry, "controllerRegistry cannot be null");
@@ -65,7 +67,11 @@ public record YaclContext<T>(
             YaclControllerRegistry controllerRegistry,
             OptionAvailabilityRule availabilityRule
     ) {
-        this(session, new YaclBindingSynchronizer(session), translationPrefix, namingStrategy, controllerRegistry, availabilityRule);
+        this(session, new YaclBindingSynchronizer(session), new EntryContainers(), translationPrefix, namingStrategy, controllerRegistry, availabilityRule);
+    }
+
+    public void addEntryContainer(OptionInfo container) {
+        if (availabilityRule.unavailableReason(container, session.getManager()).isEmpty()) entryContainers.add(session, container);
     }
 
     /**

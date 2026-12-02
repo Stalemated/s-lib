@@ -277,6 +277,7 @@ public class YaclCategoryBuilder<T> {
         YaclMapOptionFactory.requireStringKeys(info);
         Class<?> entryType = info.getMapValueType();
         newEntry(info, entryType);
+        context.addEntryContainer(info);
         NewEntryKeyState typedKey = new NewEntryKeyState();
         YaclOptionMetadata newKey = entryControl(info, NEW_KEY, NEW_KEY + ".desc");
         Option<String> keyField = Option.<String>createBuilder()
@@ -309,7 +310,8 @@ public class YaclCategoryBuilder<T> {
         for (Map.Entry<String, ?> entry : currentMap.entrySet()) {
             String entryKey = entry.getKey();
             ValueAccessor<Object> storedEntry = ValueAccessor.mapEntry(context.session(), info, entryKey);
-            groups.add(buildPojoEntryGroup(info, storedEntry, defaults.get(entryKey), Component.literal(entryKey), entry.getValue(),
+            Object defaultEntry = defaultEntryOr(defaults.get(entryKey), info, entryType);
+            groups.add(buildPojoEntryGroup(info, storedEntry, defaultEntry, Component.literal(entryKey), entry.getValue(),
                     () -> ValueAccessor.removeMapEntry(context.session(), info, entryKey)));
         }
         return this;
@@ -335,6 +337,7 @@ public class YaclCategoryBuilder<T> {
         }
         Class<?> entryType = info.getCollectionElementType();
         newEntry(info, entryType);
+        context.addEntryContainer(info);
         sectionHeader(info, entryButton(entryControl(info, ADD_ENTRY, ADD_ENTRY + ".desc"),
                 screen -> screen.rebuild(() -> ValueAccessor.addListEntry(context.session(), info, newEntry(info, entryType)))));
 
@@ -349,7 +352,7 @@ public class YaclCategoryBuilder<T> {
             int index = i;
             Object sampleItem = currentList.get(index);
             ValueAccessor<Object> storedEntry = ValueAccessor.listEntry(context.session(), info, index);
-            Object defaultItem = index < defaults.size() ? defaults.get(index) : null;
+            Object defaultItem = defaultEntryOr(index < defaults.size() ? defaults.get(index) : null, info, entryType);
             groups.add(buildPojoEntryGroup(info, storedEntry, defaultItem, resolveListEntryGroupName(index, sampleItem), sampleItem,
                     () -> ValueAccessor.removeListEntry(context.session(), info, index)));
         }
@@ -372,6 +375,7 @@ public class YaclCategoryBuilder<T> {
      */
     public <N> YaclCategoryBuilder<T> nestedMapLists(String mapKey, NestListBinding<N> binding) {
         OptionInfo mapInfo = requireOptionInfo(mapKey);
+        context.addEntryContainer(mapInfo);
         if (mapInfo.hasTitle()) {
             label(mapInfo.getTitle());
         }
@@ -485,6 +489,10 @@ public class YaclCategoryBuilder<T> {
                     + entryType.getName() + " on config option: " + container.getKey());
         }
         return entry;
+    }
+
+    private Object defaultEntryOr(Object fromDefaults, OptionInfo container, Class<?> entryType) {
+        return fromDefaults != null ? fromDefaults : newEntry(container, entryType);
     }
 
     private void sectionHeader(OptionInfo container, Option<?>... controls) {

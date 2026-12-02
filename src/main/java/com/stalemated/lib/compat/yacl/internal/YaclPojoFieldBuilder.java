@@ -14,6 +14,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static com.stalemated.lib.SLib.LOGGER;
@@ -49,7 +50,7 @@ public final class YaclPojoFieldBuilder {
             Field field
     ) {
         String optionKey = containerInfo.getKey() + "." + field.getName();
-        Object defaultFieldVal = defaultFieldValue(field, defaultItem, entry.get());
+        Object defaultFieldVal = ReflectionUtils.getFieldValue(field, Objects.requireNonNull(defaultItem, "defaultItem of '" + optionKey + "' cannot be null"));
         OptionInfo fieldInfo = resolveFieldOptionInfo(containerInfo, field, defaultFieldVal);
         Component name = context.namingStrategy().optionName(context.translationPrefix(), optionKey);
         Component description = context.optionDescription(optionKey, field);
@@ -73,11 +74,6 @@ public final class YaclPojoFieldBuilder {
         }
         throw new UnsupportedOperationException("No YACL controller or adapter registered for type: "
                 + field.getType().getName() + " on config option: " + optionKey);
-    }
-
-    private static Object defaultFieldValue(Field field, Object defaultItem, Object currentItem) {
-        Object fromDefaults = defaultItem != null ? ReflectionUtils.getFieldValue(field, defaultItem) : null;
-        return fromDefaults != null ? fromDefaults : ReflectionUtils.getFieldValue(field, currentItem);
     }
 
     private static OptionInfo resolveFieldOptionInfo(OptionInfo containerInfo, Field field, Object defaultFieldVal) {

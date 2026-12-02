@@ -145,6 +145,7 @@ final class YaclConfigScreen extends YACLScreen {
             return;
         }
         YaclScreenBuilder.requestDefaultsOfAvailableOptions(config);
+        if (!build.entryContainers().isEmpty()) rebuild(build.entryContainers()::resetAll);
     }
 
     @Override

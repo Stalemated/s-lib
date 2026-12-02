@@ -1,5 +1,6 @@
 package com.stalemated.lib.compat.yacl.builder;
 
+import com.stalemated.lib.compat.yacl.internal.EntryContainers;
 import com.stalemated.lib.compat.yacl.internal.YaclBindingSynchronizer;
 import com.stalemated.lib.compat.yacl.internal.YaclContext;
 import com.stalemated.lib.compat.yacl.registry.OptionAvailabilityRule;
@@ -60,7 +61,7 @@ public class YaclScreenBuilder {
 
     @FunctionalInterface
     private interface PendingCategory {
-        ConfigCategory build(Map<ConfigSession<?>, YaclBindingSynchronizer> synchronizers);
+        ConfigCategory build(Map<ConfigSession<?>, YaclBindingSynchronizer> synchronizers, EntryContainers entryContainers);
     }
 
     private YaclScreenBuilder(Screen parent, Component title, String translationPrefix) {
@@ -195,7 +196,7 @@ public class YaclScreenBuilder {
      */
     public <T> YaclScreenBuilder category(ConfigManager<T> manager, String tabKey, Consumer<YaclCategoryBuilder<T>> contents) {
         ConfigSession<T> session = sessionOf(manager);
-        categories.add(synchronizers -> buildCategory(session, synchronizers.computeIfAbsent(session, YaclBindingSynchronizer::new), tabKey, contents));
+        categories.add((synchronizers, entryContainers) -> buildCategory(session, synchronizers.computeIfAbsent(session, YaclBindingSynchronizer::new), entryContainers, tabKey, contents));
         return this;
     }
 
@@ -210,11 +211,11 @@ public class YaclScreenBuilder {
      */
     public YaclScreenBuilder category(Supplier<ConfigCategory> customCategory) {
         Objects.requireNonNull(customCategory, "customCategory cannot be null");
-        categories.add(synchronizers -> customCategory.get());
+        categories.add((synchronizers, entryContainers) -> customCategory.get());
         return this;
     }
 
-    record ScreenBuild(YetAnotherConfigLib lib, Collection<YaclBindingSynchronizer> synchronizers, Map<SyncedConfigManager<?>, Boolean> overridePermissions) {}
+    record ScreenBuild(YetAnotherConfigLib lib, Collection<YaclBindingSynchronizer> synchronizers, Map<SyncedConfigManager<?>, Boolean> overridePermissions, EntryContainers entryContainers) {}
 
     @SuppressWarnings("unchecked")
     <T> ConfigSession<T> sessionOf(ConfigManager<T> manager) {
@@ -225,10 +226,11 @@ public class YaclScreenBuilder {
     private <T> ConfigCategory buildCategory(
             ConfigSession<T> session,
             YaclBindingSynchronizer synchronizer,
+            EntryContainers entryContainers,
             String tabKey,
             Consumer<YaclCategoryBuilder<T>> contents
     ) {
-        YaclContext<T> context = new YaclContext<>(session, synchronizer, translationPrefix, namingStrategy, controllerRegistry, availabilityRule);
+        YaclContext<T> context = new YaclContext<>(session, synchronizer, entryContainers, translationPrefix, namingStrategy, controllerRegistry, availabilityRule);
         YaclCategoryBuilder<T> builder = new YaclCategoryBuilder<>(context)
                 .name(namingStrategy.categoryName(translationPrefix, tabKey))
                 .description(namingStrategy.categoryDescription(translationPrefix, tabKey));
@@ -253,16 +255,17 @@ public class YaclScreenBuilder {
     ScreenBuild build() {
         controllerRegistry.clearItemTargets();
         Map<ConfigSession<?>, YaclBindingSynchronizer> synchronizers = new HashMap<>();
+        EntryContainers entryContainers = new EntryContainers();
         List<ConfigCategory> builtCategories = new ArrayList<>(categories.size());
         for (PendingCategory category : categories) {
-            builtCategories.add(category.build(synchronizers));
+            builtCategories.add(category.build(synchronizers, entryContainers));
         }
         YetAnotherConfigLib lib = YetAnotherConfigLib.createBuilder()
                 .title(title)
                 .categories(builtCategories)
                 .save(this::commitSessions)
                 .build();
-        return new ScreenBuild(lib, List.copyOf(synchronizers.values()), overridePermissions());
+        return new ScreenBuild(lib, List.copyOf(synchronizers.values()), overridePermissions(), entryContainers);
     }
 
     ScreenBuild rebuild(ScreenBuild current, Runnable change) {
