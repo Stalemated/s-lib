@@ -1,5 +1,6 @@
 package com.stalemated.lib.compat.yacl.builder;
 
+import com.stalemated.lib.mixin.internal.client.accessor.AbstractSelectionListAccessor;
 import com.stalemated.lib.mixin.internal.client.yacl.CategoryTabAccessor;
 //? if yacl: <3.8.0 {
 import com.stalemated.lib.mixin.internal.client.yacl.ElementListWidgetExtInvoker;
@@ -117,7 +118,7 @@ record YaclScreenView(int tab, double scroll, List<String> searchesByTab, List<G
     }
 
     private static List<OptionListWidget.GroupSeparatorEntry> separatorsOf(OptionListWidget list) {
-        return list.children().stream()
+        return ((AbstractSelectionListAccessor) list).s_lib$children().stream()
                 .filter(OptionListWidget.GroupSeparatorEntry.class::isInstance)
                 .map(OptionListWidget.GroupSeparatorEntry.class::cast)
                 .toList();
