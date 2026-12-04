@@ -97,7 +97,8 @@ public record KeyValuePair(String key, String value) {
     }
 
     private static boolean requiresQuotes(String key) {
-        return key.isEmpty() || key.contains(":") || key.contains(" ") || key.contains("\"") || key.contains("'") || key.contains("\\");
+        return key.isEmpty() || key.contains(":") || key.contains("\"") || key.contains("'") || key.contains("\\")
+                || key.chars().anyMatch(c -> c <= ' ' || Character.isWhitespace(c));
     }
 
     private static KeyValuePair parseQuoted(String trimmed) {
