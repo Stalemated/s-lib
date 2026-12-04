@@ -47,6 +47,7 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
     private boolean measuringValueArea;
     private int valueAreaLength;
     private int valueAreaUnwrapLength;
+    private boolean removingOwnDropdown;
 
     public ItemOrTagControllerElement(ItemOrTagController control, YACLScreen screen, Dimension<Integer> dim) {
         super(control, screen, dim);
@@ -182,14 +183,32 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
         close(DropdownClose.LEAVE);
     }
 
+    @Override
+    public void removeDropdownWidget() {
+        if (this.removingOwnDropdown || !this.isDropdownVisible()) {
+            super.removeDropdownWidget();
+            return;
+        }
+        close(DropdownClose.LEAVE);
+    }
+
     private void close(DropdownClose reason) {
         String text = reason.fieldText(this.inputField, highlightedSuggestion());
         if (!text.equals(this.inputField)) {
             this.inputField = text;
             this.caretPos = text.length();
         }
-        if (this.isDropdownVisible()) this.removeDropdownWidget();
+        if (this.isDropdownVisible()) removeOwnDropdown();
         if (reason.applies()) super.unfocus();
+    }
+
+    private void removeOwnDropdown() {
+        this.removingOwnDropdown = true;
+        try {
+            super.removeDropdownWidget();
+        } finally {
+            this.removingOwnDropdown = false;
+        }
     }
 
     private Optional<String> highlightedSuggestion() {
