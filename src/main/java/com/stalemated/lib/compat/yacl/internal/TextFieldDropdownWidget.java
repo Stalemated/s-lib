@@ -45,10 +45,9 @@ final class TextFieldDropdownWidget<T> extends DropdownWidget<T> {
     }
 
     private boolean click(double mouseX, double mouseY, int button, BooleanSupplier fieldClick) {
-        boolean overList = isOverList(mouseX, mouseY);
-        if (!overList && this.field.isMouseOver(mouseX, mouseY)) return fieldClick.getAsBoolean();
-        return switch (FieldClick.of(overList, button)) {
+        return switch (FieldClick.of(isMouseOver(mouseX, mouseY), button)) {
             case USE -> {
+                if (!isOverList(mouseX, mouseY)) yield fieldClick.getAsBoolean();
                 this.pick.run();
                 yield true;
             }
