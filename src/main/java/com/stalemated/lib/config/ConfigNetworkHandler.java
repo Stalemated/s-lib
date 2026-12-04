@@ -1,6 +1,7 @@
 package com.stalemated.lib.config;
 
 import com.google.gson.JsonObject;
+import com.stalemated.lib.config.internal.InvalidConfigValueException;
 import com.stalemated.lib.config.internal.OptionChange;
 import com.stalemated.lib.config.network.ConnectionState;
 import com.stalemated.lib.config.network.SyncMode;
@@ -112,7 +113,7 @@ final class ConfigNetworkHandler<T> {
         if (changes.isEmpty()) return () -> sendConfigToPlayer(player);
         try {
             manager.applyRemoteOverrides(changes);
-        } catch (UncheckedIOException | IllegalArgumentException e) {
+        } catch (UncheckedIOException | InvalidConfigValueException e) {
             LOGGER.error("Undid the config change from {} to '{}' because it could not be saved: {}", player, manager.getName(), e.getMessage());
             return () -> sendConfigToPlayer(player);
         }

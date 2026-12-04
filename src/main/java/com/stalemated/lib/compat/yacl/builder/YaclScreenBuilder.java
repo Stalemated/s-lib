@@ -10,6 +10,7 @@ import com.stalemated.lib.config.ConfigManager;
 import com.stalemated.lib.config.Subscription;
 import com.stalemated.lib.config.SyncedConfigManager;
 import com.stalemated.lib.config.internal.ConfigSession;
+import com.stalemated.lib.config.internal.InvalidConfigValueException;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
@@ -334,7 +335,7 @@ public class YaclScreenBuilder {
         for (ConfigSession<?> session : sessions.values()) {
             try {
                 session.commit();
-            } catch (UncheckedIOException | IllegalArgumentException e) {
+            } catch (UncheckedIOException | InvalidConfigValueException e) {
                 LOGGER.error("Kept the screen changes of '{}' pending because they could not be saved: {}", session.getManager().getName(), e.getMessage());
             }
         }

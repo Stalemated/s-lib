@@ -47,7 +47,7 @@ final class Json5TreeConverter {
         for (Map.Entry<String, com.google.gson.JsonElement> entry : entries.entrySet()) {
             String key = Json5String.escape(entry.getKey());
             if (object.containsKey(key)) {
-                throw new IllegalArgumentException("Map '" + path + "' has keys that differ only by case: '" + caseTwinOf(entries, entry.getKey())
+                throw new InvalidConfigValueException("Map '" + path + "' has keys that differ only by case: '" + caseTwinOf(entries, entry.getKey())
                         + "' and '" + entry.getKey() + "'; a JSON5 file cannot hold both");
             }
             object.put(key, convert(Json5KeyLayout.childPath(path, entry.getKey()), entry.getValue(), valueSchema));
