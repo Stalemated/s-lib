@@ -13,6 +13,7 @@ import java.lang.reflect.Type;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 final class OptionValueReader {
@@ -102,12 +103,13 @@ final class OptionValueReader {
 
     private JsonObject ownFieldsOf(CategoryNode category, JsonObject fields, LoadReport report) {
         Map<String, Field> fieldsByJsonName = fieldsByClass.computeIfAbsent(category.type(), this::indexSerializedFields);
+        Set<String> presentKeys = fields.keySet();
         JsonObject own = new JsonObject();
         for (Map.Entry<String, JsonElement> entry : fields.entrySet()) {
             Field field = fieldsByJsonName.get(entry.getKey());
             if (field == null) {
                 own.put(entry.getKey(), entry.getValue());
-            } else if (isShadowed(entry.getKey(), field, fields)) {
+            } else if (isShadowed(entry.getKey(), field, presentKeys)) {
                 report.requireMigration();
             } else {
                 own.put(entry.getKey(), withoutShadowedAliases(category.getChild(field.getName()), entry.getValue(), report));
@@ -116,10 +118,10 @@ final class OptionValueReader {
         return own;
     }
 
-    private boolean isShadowed(String key, Field field, JsonObject fields) {
+    private boolean isShadowed(String key, Field field, Set<String> presentKeys) {
         for (String name : layout.namesOf(field)) {
             if (name.equals(key)) return false;
-            if (fields.containsKey(name)) return true;
+            if (presentKeys.contains(name)) return true;
         }
         return false;
     }
