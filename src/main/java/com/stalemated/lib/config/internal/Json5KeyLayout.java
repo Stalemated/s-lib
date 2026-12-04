@@ -22,17 +22,39 @@ final class Json5KeyLayout {
 
     Json5KeyLayout(OptionTree optionTree, FieldNamingStrategy namingStrategy) {
         this.namingStrategy = namingStrategy;
-        this.root = new Key(List.of(), "", "Config '" + optionTree.getRootClass().getSimpleName() + "'");
+        this.root = new Key(null, List.of(), "", "Config '" + optionTree.getRootClass().getSimpleName() + "'");
 
         for (OptionInfo option : optionTree.all()) {
             List<Key> path = new ArrayList<>();
             Key parent = root;
             for (Field category : option.getFieldPath()) {
-                parent = parent.child(namesOf(category));
+                parent = parent.child(category, namesOf(category));
                 path.add(parent);
             }
-            path.add(parent.child(namesOf(option.field())));
+            Key own = parent.child(option.field(), namesOf(option.field()));
+            path.add(own);
             optionPaths.put(option, List.copyOf(path));
+            requireDistinctKeysInEntries(option, own);
+        }
+    }
+
+    private void requireDistinctKeysInEntries(OptionInfo container, Key owner) {
+        ConfigNode template = container.getElementTemplate();
+        if (template instanceof OptionInfo nested) {
+            requireDistinctKeysInEntries(nested, owner);
+        } else if (template instanceof CategoryNode entry) {
+            requireDistinctKeys(entry, owner.entry());
+        }
+    }
+
+    private void requireDistinctKeys(CategoryNode category, Key owner) {
+        for (ConfigNode child : category.children().values()) {
+            Key key = owner.child(child.field(), namesOf(child.field()));
+            if (child instanceof CategoryNode nested) {
+                requireDistinctKeys(nested, key);
+            } else if (child instanceof OptionInfo container) {
+                requireDistinctKeysInEntries(container, key);
+            }
         }
     }
 
@@ -112,15 +134,21 @@ final class Json5KeyLayout {
     }
 
     private static final class Key {
+        private final Field field;
         private final List<String> names;
         private final String path;
         private final String description;
         private final Map<String, Key> children = new HashMap<>();
 
-        private Key(List<String> names, String path, String description) {
+        private Key(Field field, List<String> names, String path, String description) {
+            this.field = field;
             this.names = names;
             this.path = path;
             this.description = description;
+        }
+
+        private Key entry() {
+            return new Key(field, names, path, "An entry of '" + path + "'");
         }
 
         private String name() {
@@ -131,20 +159,24 @@ final class Json5KeyLayout {
             return !children.isEmpty();
         }
 
-        private Key child(List<String> childNames) {
+        private Key child(Field childField, List<String> childNames) {
             Key existing = children.get(childNames.get(0));
-            if (existing != null) return existing;
+            if (existing != null && existing.field.equals(childField)) return existing;
 
-            childNames.forEach(this::requireNoCaseTwin);
+            childNames.forEach(name -> requireFree(name, childField));
             String childPath = childPath(path, childNames.get(0));
-            Key created = new Key(childNames, childPath, "Category '" + childPath + "'");
+            Key created = new Key(childField, childNames, childPath, "Category '" + childPath + "'");
             childNames.forEach(name -> children.put(name, created));
             return created;
         }
 
-        private void requireNoCaseTwin(String name) {
-            CaseTwins.of(children.keySet(), name).ifPresent(taken -> {
-                throw new IllegalArgumentException(description + " has keys that differ only by case: '" + taken + "' and '" + name + "'; a JSON5 file cannot hold both");
+        private void requireFree(String name, Field childField) {
+            Key taken = children.get(name);
+            if (taken != null) {
+                throw new IllegalArgumentException(description + " has the key '" + name + "' on two fields, '" + taken.field.getName() + "' and '" + childField.getName() + "'; a JSON5 file cannot hold both");
+            }
+            CaseTwins.of(children.keySet(), name).ifPresent(twin -> {
+                throw new IllegalArgumentException(description + " has keys that differ only by case: '" + twin + "' and '" + name + "'; a JSON5 file cannot hold both");
             });
         }
 
