@@ -175,7 +175,7 @@ final class YaclConfigScreen extends YACLScreen {
 
     private static void unfocusOptionsOf(OptionListWidget list) {
         for (Object entry : ((AbstractSelectionListAccessor) list).s_lib$children()) {
-            if (entry instanceof OptionListWidget.OptionEntry optionEntry && FieldsLeftOnSave.include(optionEntry.option)) optionEntry.widget.unfocus();
+            if (entry instanceof OptionListWidget.OptionEntry optionEntry && FieldsLeftOnSave.include(optionEntry.widget)) optionEntry.widget.unfocus();
         }
     }
 

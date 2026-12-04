@@ -12,7 +12,8 @@
         "client.yacl.ElementListWidgetExtInvoker",
         "client.yacl.GroupSeparatorEntryAccessor",
         "client.yacl.LegacySelectionListHolderMixin",
-        "client.yacl.OptionEntryFocusMixin"
+        "client.yacl.OptionEntryFocusMixin",
+        "client.yacl.StringControllerElementAccessor"
     ],
     "mixins": [
         "server.PlayerListMixin"
