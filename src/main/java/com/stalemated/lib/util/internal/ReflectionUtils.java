@@ -232,6 +232,7 @@ public final class ReflectionUtils {
     }
 
     public static boolean deepEquals(Object a, Object b, Predicate<Field> skippedFields) {
+        if (a == b) return true;
         if (keepsInsertionOrder(a) && keepsInsertionOrder(b)) {
             return sameEntriesInOrder((Map<?, ?>) a, (Map<?, ?>) b, skippedFields);
         }
@@ -259,32 +260,13 @@ public final class ReflectionUtils {
 
         if (a instanceof List<?> || b instanceof List<?>) {
             if (!(a instanceof List<?> listA && b instanceof List<?> listB)) return false;
-            if (listA.size() != listB.size()) return false;
-
-            for (int i = 0; i < listA.size(); i++) {
-                if (!deepEquals(listA.get(i), listB.get(i), skippedFields)) return false;
-            }
-            return true;
+            return sameElementsInOrder(listA, listB, skippedFields);
         }
 
         if (a instanceof Set<?> || b instanceof Set<?>) {
             if (!(a instanceof Set<?> setA && b instanceof Set<?> setB)) return false;
-            if (setA.size() != setB.size()) return false;
-            List<Object> remainingB = new ArrayList<>(setB);
-
-            for (Object itemA : setA) {
-                boolean found = false;
-                Iterator<Object> itB = remainingB.iterator();
-                while (itB.hasNext()) {
-                    if (deepEquals(itemA, itB.next(), skippedFields)) {
-                        itB.remove();
-                        found = true;
-                        break;
-                    }
-                }
-                if (!found) return false;
-            }
-            return remainingB.isEmpty();
+            if (setA instanceof LinkedHashSet<?> && setB instanceof LinkedHashSet<?>) return sameElementsInOrder(setA, setB, skippedFields);
+            return sameElementsInAnyOrder(setA, setB, skippedFields);
         }
 
         if (a instanceof Map<?, ?> || b instanceof Map<?, ?>) {
@@ -300,14 +282,7 @@ public final class ReflectionUtils {
 
         if (a instanceof Collection<?> || b instanceof Collection<?>) {
             if (!(a instanceof Collection<?> collA && b instanceof Collection<?> collB)) return false;
-            if (collA.size() != collB.size()) return false;
-            Iterator<?> itA = collA.iterator();
-            Iterator<?> itB = collB.iterator();
-
-            while (itA.hasNext() && itB.hasNext()) {
-                if (!deepEquals(itA.next(), itB.next(), skippedFields)) return false;
-            }
-            return !itA.hasNext() && !itB.hasNext();
+            return sameElementsInOrder(collA, collB, skippedFields);
         }
 
         if (a.getClass() == b.getClass() && !hasOverriddenEquals(a.getClass())) {
@@ -359,6 +334,39 @@ public final class ReflectionUtils {
 
     private static boolean holdsElements(Object value) {
         return value instanceof Collection<?> || value instanceof Map<?, ?>;
+    }
+
+    private static boolean comparesByEquals(Object value) {
+        return value == null || !holdsElements(value) && hasOverriddenEquals(value.getClass());
+    }
+
+    private static boolean sameElementsInOrder(Collection<?> collA, Collection<?> collB, Predicate<Field> skippedFields) {
+        if (collA.size() != collB.size()) return false;
+        Iterator<?> itB = collB.iterator();
+        for (Object itemA : collA) {
+            if (!itB.hasNext() || !deepEquals(itemA, itB.next(), skippedFields)) return false;
+        }
+        return !itB.hasNext();
+    }
+
+    private static boolean sameElementsInAnyOrder(Set<?> setA, Set<?> setB, Predicate<Field> skippedFields) {
+        if (setA.size() != setB.size()) return false;
+        if (setA.stream().allMatch(ReflectionUtils::comparesByEquals)) return setA.equals(setB);
+
+        List<Object> remainingB = new ArrayList<>(setB);
+        for (Object itemA : setA) {
+            boolean found = false;
+            Iterator<Object> itB = remainingB.iterator();
+            while (itB.hasNext()) {
+                if (deepEquals(itemA, itB.next(), skippedFields)) {
+                    itB.remove();
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) return false;
+        }
+        return remainingB.isEmpty();
     }
 
     private static boolean sameEntriesInOrder(Map<?, ?> mapA, Map<?, ?> mapB, Predicate<Field> skippedFields) {
