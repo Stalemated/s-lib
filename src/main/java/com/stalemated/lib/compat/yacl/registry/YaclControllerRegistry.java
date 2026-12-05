@@ -1,9 +1,12 @@
 package com.stalemated.lib.compat.yacl.registry;
 
 import com.stalemated.lib.compat.yacl.controller.builder.AdvancedColorControllerBuilder;
+import com.stalemated.lib.compat.yacl.internal.ExactDoubleFieldController;
+import com.stalemated.lib.compat.yacl.internal.ExactFloatFieldController;
 import com.stalemated.lib.compat.yacl.internal.IdController;
 import com.stalemated.lib.compat.yacl.internal.ItemOrTagController;
 import com.stalemated.lib.compat.yacl.internal.ItemTargetIndex;
+import com.stalemated.lib.compat.yacl.internal.NumberText;
 import com.stalemated.lib.compat.yacl.internal.TypeLens;
 import com.stalemated.lib.config.OptionInfo;
 import com.stalemated.lib.config.annotation.Format;
@@ -42,8 +45,6 @@ import static com.stalemated.lib.SLib.LOGGER;
  * a slider. Enums need no registration: they get a dropdown.
  */
 public class YaclControllerRegistry {
-
-    private static final Pattern NO_BREAK_SPACES = Pattern.compile("[\\u00a0\\u202f]");
 
     private final Map<Class<?>, TypeLens<?, ?>> lenses = new LinkedHashMap<>();
     private final Map<Class<?>, Supplier<?>> initialSuppliers = new LinkedHashMap<>();
@@ -114,7 +115,7 @@ public class YaclControllerRegistry {
                         .range(range.min(), range.max())
                         .step(range.step()), info, range.min(), decimalPattern(Float.toString(range.step())));
             }
-            return FloatFieldControllerBuilder.create(opt);
+            return () -> new ExactFloatFieldController(opt);
         });
 
         registerDirect(double.class, Double.class, 0.0, (info, opt) -> {
@@ -123,7 +124,7 @@ public class YaclControllerRegistry {
                         .range(range.min(), range.max())
                         .step(range.step()), info, range.min(), decimalPattern(Double.toString(range.step())));
             }
-            return DoubleFieldControllerBuilder.create(opt);
+            return () -> new ExactDoubleFieldController(opt);
         });
 
         registerDirect(String.class, "", (info, opt) -> {
@@ -153,7 +154,7 @@ public class YaclControllerRegistry {
         } catch (IllegalFormatException e) {
             throw new IllegalArgumentException("@Format on '" + info.getKey() + "' cannot format a " + min.getClass().getSimpleName() + ": '" + pattern + "'", e);
         }
-        return slider.formatValue(value -> Component.literal(NO_BREAK_SPACES.matcher(String.format(pattern, value)).replaceAll(" ")));
+        return slider.formatValue(value -> Component.literal(NumberText.plainSpaces(String.format(pattern, value))));
     }
 
     private static String decimalPattern(String step) {
