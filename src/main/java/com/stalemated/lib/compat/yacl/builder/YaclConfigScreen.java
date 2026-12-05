@@ -151,10 +151,13 @@ final class YaclConfigScreen extends YACLScreen {
 
     @Override
     public void undo() {
+        YaclScreenView view = YaclScreenView.of(this);
         super.undo();
         if (owner.sessionsHaveChanges()) {
-            rebuild(owner::discardSessionChanges);
+            show(owner.rebuild(build, owner::discardSessionChanges), view);
+            return;
         }
+        view.restore(this);
     }
 
     @Override
@@ -167,6 +170,12 @@ final class YaclConfigScreen extends YACLScreen {
         }
     }
 
+    @Override
+    protected void repositionElements() {
+        unfocusOptions();
+        super.repositionElements();
+    }
+
     private void unfocusOptions() {
         for (Tab tab : tabNavigationBar.getTabs()) {
             if (tab instanceof CategoryTab categoryTab) unfocusOptionsOf(YaclScreenView.optionListOf(categoryTab));
@@ -175,7 +184,7 @@ final class YaclConfigScreen extends YACLScreen {
 
     private static void unfocusOptionsOf(OptionListWidget list) {
         for (Object entry : ((AbstractSelectionListAccessor) list).s_lib$children()) {
-            if (entry instanceof OptionListWidget.OptionEntry optionEntry && FieldsLeftOnSave.include(optionEntry.widget)) optionEntry.widget.unfocus();
+            if (entry instanceof OptionListWidget.OptionEntry optionEntry && WidgetsToUnfocus.include(optionEntry.widget)) optionEntry.widget.unfocus();
         }
     }
 

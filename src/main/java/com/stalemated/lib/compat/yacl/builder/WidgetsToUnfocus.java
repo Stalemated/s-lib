@@ -6,9 +6,9 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 
 import java.util.Optional;
 
-final class FieldsLeftOnSave {
+final class WidgetsToUnfocus {
 
-    private FieldsLeftOnSave() {}
+    private WidgetsToUnfocus() {}
 
     static boolean include(GuiEventListener widget) {
         return textFieldOf(widget).map(StringControllerElementAccessor::s_lib$inputFieldFocused).orElse(true);
@@ -17,6 +17,6 @@ final class FieldsLeftOnSave {
     private static Optional<StringControllerElementAccessor> textFieldOf(GuiEventListener widget) {
         if (widget instanceof StringControllerElementAccessor textField) return Optional.of(textField);
         if (!(widget instanceof ContainerEventHandler container)) return Optional.empty();
-        return container.children().stream().map(FieldsLeftOnSave::textFieldOf).flatMap(Optional::stream).findFirst();
+        return container.children().stream().map(WidgetsToUnfocus::textFieldOf).flatMap(Optional::stream).findFirst();
     }
 }
