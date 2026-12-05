@@ -2,28 +2,18 @@ package com.stalemated.lib.compat.yacl.internal;
 
 //? if >=26.3 {
 /*import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 
 final class PopupTextFocus {
-    private boolean opening;
+    private final PopupFocus popupFocus = new PopupFocus();
 
     boolean opening() {
-        return opening;
+        return popupFocus.opening();
     }
 
     void open(GuiEventListener field, ContainerEventHandler screen, Runnable openPopup) {
-        ComponentPath focusPath = screen.getCurrentFocusPath();
-        opening = true;
-        try {
-            openPopup.run();
-            if (focusPath != null && focusPath.leafComponent() == field) {
-                focusPath.applyFocus(true);
-            }
-        } finally {
-            opening = false;
-        }
+        popupFocus.open(field, screen, openPopup);
         Minecraft.getInstance().onTextInputFocusChange(field, true);
     }
 }

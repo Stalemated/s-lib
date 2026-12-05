@@ -75,6 +75,8 @@ public class SelectDropdownController<T> extends AbstractDropdownController<T> {
     @Override
     public AbstractWidget provideWidget(YACLScreen screen, Dimension<Integer> widgetDimension) {
         return new AbstractDropdownControllerElement<T, String>(this, screen, widgetDimension) {
+            //? if >=26.3
+            //private final PopupFocus popupFocus = new PopupFocus();
 
             @Override
             public List<String> computeMatchingValues() {
@@ -99,6 +101,8 @@ public class SelectDropdownController<T> extends AbstractDropdownController<T> {
 
             @Override
             public void setFocused(boolean focused) {
+                //? if >=26.3
+                //if (popupFocus.opening()) return;
                 //? if yacl: <3.8.0 {
                 if (focused) {
                     //? if forge {
@@ -127,7 +131,11 @@ public class SelectDropdownController<T> extends AbstractDropdownController<T> {
                 widget.highlight(indexOfPendingValue());
                 this.dropdownVisible = true;
                 this.dropdownWidget = widget;
+                //? if >=26.3 {
+                /*popupFocus.open(this, this.screen, () -> this.screen.addPopupControllerWidget(widget));
+                *///?} else {
                 this.screen.addPopupControllerWidget(widget);
+                //?}
             }
 
             private void pickHighlighted() {
