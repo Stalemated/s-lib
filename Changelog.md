@@ -1,5 +1,56 @@
 # Changelog
 
+## 4.1.0
+
+### Additions
+
+- `YaclScreenBuilder.onRender` draws on top of the config screen every frame, for example a live preview
+- `LocalConfigManager.reload()` reads the config file again and runs the change listeners if a value changed
+- `SLibResourcePacks.registerClientPack` adds a client resource pack that is always on
+- `listElement` can take its own toggle and values, like `@EnabledIf`
+- Forge 1.20.1 now bundles MixinExtras
+
+### Changes
+
+- Minecraft 1.21.2 and 1.21.3 now have their own jar
+- YACL is marked as incompatible under 3.8.0 on 1.21.x and under 3.9.4 on 26.x and later
+- Config files are stricter: ids, UUIDs, text colors and regexes need quotes, and `null`, unknown enum names and decimal colors are invalid values
+- `modify` and `modifyOptions` are all or nothing: if the save fails, nothing is applied, sent, or reported to the change listeners
+- Option names that only differ in case, or that match another option's `@SerializedName` alias, fail when the config is built
+- A map of lists or maps needs `@Nest` to show in a config screen
+- `SLibTesting.assertScreenBuilds` also checks tooltips, descriptions and button text, so it may ask for new lang keys
+- Invalid arguments to the API fail right away with the parameter name or the value
+
+### Fixes
+
+#### Fixed in config files:
+- A bad element in a `@Nest` list or map dropping the whole list or map, and `@Nest` cycles crashing with `StackOverflowError`
+- Saving failing on Windows when another program had the file open for a moment
+- Options written with another case, or with an alias that only differs in case, being reported as unknown keys
+- Numbers too big for an int or long range becoming 0, and a `BigInteger` too big for a `long` failing to save
+- Reordering a `LinkedHashMap` or another ordered map or set not counting as a change
+- `@Nest` lists and maps of POJOs without a no-arg constructor, or with range annotations, breaking the config
+
+#### Fixed in synced configs:
+- NeoForge 1.20.5 and newer throwing when sending a config to a player or server without S-Lib, which also stopped the sync for the next players
+- Broken config packets throwing exceptions instead of being ignored with a warning
+- Changes being sent before they were saved, and a client change the server couldn't save reaching every player
+- Change listeners running for changes that were rejected or too big to send
+- Options with an adapter registered for a parent class or interface not syncing
+- On Fabric, values from a server with S-Lib staying after moving to one without it behind a proxy
+
+#### Fixed in config screens:
+- The search being lost, or skipped by some tabs and lists, after Save or Undo
+- Double and float fields without a range rounding to three decimals
+- Typed text being lost when the window was resized, or when Save was pressed without leaving a number field
+- Item dropdowns replacing the typed text with the highlighted suggestion on Escape
+- Select dropdowns opening on the first entry instead of the current value
+- Dropdowns and color fields reacting to the right and middle mouse buttons
+- Reset not bringing back the entries of `nestedList`, `nestedMap` and `nestedMapLists`
+- Edits to existing nested entries not reaching the live preview
+- Screens failing to open with a `Pattern` option that uses `LITERAL` or `CANON_EQ`
+- `@EnabledIf` chains staying disabled when the toggle was changed on another tab
+
 ## 4.0.1
 
 ### Additions

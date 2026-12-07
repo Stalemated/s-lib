@@ -60,9 +60,22 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
   - Backups are automatically created if file corruption or invalid syntax is detected, preserving the broken config if you accidentally make a mistake.
 - Use the `@Nest` annotation to allow usage of nested classes for more complex config structures.
 - Use the `@Ignore` annotation to ignore a field entirely.
-- Rename a key without losing saved values: `@SerializedName(value = "new_name", alternate = {"old_name"})` reads the old key and writes the new one.
+- Rename a key without losing saved values: `@SerializedName(value = "new_name", alternate = {"old_name"})` reads the old key and writes the new one. If both keys are in the file, the new one wins, also inside the entries of a `@Nest` list or map.
 - Use `onChange(listener)` to react to changes on the builder or on the manager. The manager returns a `Subscription` you can `unsubscribe()`.
-- Built-in type adapters compatible with serialization for AWT's `Color`, Minecraft's `TextColor`, `ResourceLocation` (`Identifier` from 1.21.11 on), `Pattern`, and `UUID` classes.
+- Built-in type adapters compatible with serialization for AWT's `Color`, Minecraft's `TextColor`, `ResourceLocation` (`Identifier` from 1.21.11 on), `Pattern`, and `UUID` classes. A `Color` also reads a whole ARGB number that fits in 32 bits, but not a decimal.
+
+#### Known Limitations
+
+- Text needs to be quoted when you edit a config file by hand.
+  - A plain word like `mode: FAST` still loads, but Jankson (the JSON5 reader) splits an unquoted value at a `:` without warning, so `allowed: [minecraft:mending]` loads as `"minecraft"` and `":mending"`. Write `allowed: ["minecraft:mending"]` instead.
+  - Ids, UUIDs, text colors, and regexes always need quotes: `color: 000080` is rejected and the option keeps its default.
+  - Files saved by S-Lib or by the config screen already quote everything.
+  - S-Lib saves `BigInteger` and `BigDecimal` values in quotes.
+  - Case in keys is ignored:
+    - An option written as `SPEED` loads into `speed`, and the file is saved again with `speed`.
+    - Inside an entry of a `@Nest` list or map that doesn't work: `SPEED` is an unknown key there and the field keeps its default.
+    - A map can't hold two keys that only differ in case, like `"A"` and `"a"`.
+    - A handwritten file loads only one of them, and saving such a map fails with both keys in the message.
 
 ### Config Screens (YACL)
 
@@ -70,6 +83,8 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
 - `nestedList` and `nestedMap` sections have an Add Entry button, and every entry has a Remove Entry button. A map section also has a New Entry Key field for the key of the new entry.
 - An open screen reloads when the server changes its values or the player's permission, or when another player saves them on a LAN world. It also reloads after Save, Undo, Add Entry, and Remove Entry.
 - ID fields (`ResourceLocation`/`Identifier` without `@ItemDropdown`) only accept text that is a valid id, so a space or a capital letter never goes in. An empty id is removed when the config is saved.
+- `Pattern` options are edited as text, with their flags written inline, like `(?i)minecraft:.*`. `LITERAL` and `CANON_EQ` can't be written that way, so a `Pattern` that uses them shows grayed out, with a note to edit it in the config file. 
+  - Known limitation: inside a list, as a map value, or in a field of a `@Nest` entry, such a `Pattern` stops the screen from building, and the error names the pattern and the flag.
 - Translation keys are snake_case: `<prefix>.category.*`, `<prefix>.group.*`, `<prefix>.option.*` and `<prefix>.description.*`. A description uses the same key plus `.desc` and shows nothing when the key is missing.
 - Use `@Title` to add a section header above a field (`<prefix>.group.<key>`).
 - Use `@ItemDropdown` on `String` or `ResourceLocation`/`Identifier` fields (or collections of them) to get the item dropdown controller. `@ItemDropdown(allowTags = false)` suggests items only, without `#` tags.
@@ -90,7 +105,8 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
 
   - The toggle is a boolean or enum option, named by its full key (`category.field` inside a `@Nest`).
   - The option follows the value shown on the screen before it is saved.
-  - It works on options, lists and `mapPairsOption`, not on the entries of `nestedList`, `nestedMap`, `nestedMapLists` or `listElement`.
+  - It works on options, lists and `mapPairsOption`, not on the entries of `nestedList`, `nestedMap` or `nestedMapLists`.
+  - `listElement` takes its own toggle and values: `.listElement("colors", 1, "secondaryColor", white, "style", "STATIC_GRADIENT", "SLIDE_GRADIENT")`.
   - A misspelled key, a value the toggle cannot hold, or a cycle fails when the screen is built.
 - Sliders show as many decimals as their `step`. `@Format("%.0f%%")` replaces the slider text. It needs a range annotation on the same field, and anywhere else the config fails when it is created.
 - `SLibConfigScreens.register(modId, () -> MyConfigScreen::create)` adds the config button to Mod Menu on Fabric and to the mod list on Forge and NeoForge. Without YACL it does nothing.
@@ -104,6 +120,16 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
   ```
 
   The returned manager works with `category(...)` and `livePreview(...)`, and saving it writes the element into `CONFIG`. Take `entry` from `CONFIG.get()` after the last save, because an element that is no longer in the list is rejected. Code that must react to the save goes in `CONFIG.onChange(...)`.
+- `livePreview(manager, preview, onUpdate)` keeps `preview` up to date with the unsaved edits, and `onRender((graphics, mouseX, mouseY, partialTick) -> ...)` draws on top of the screen every frame, after YACL, until the screen closes:
+
+  ```java
+  Entry preview = edited.cloneConfig(edited.get());
+  YaclScreenBuilder.create(parent, title, MOD_ID)
+          .livePreview(edited, preview, Entry::invalidateCaches)
+          .onRender((graphics, mouseX, mouseY, partialTick) -> drawPreview(preview, graphics, mouseX, mouseY))
+  ```
+
+  From 26.1 on, `graphics` is a `GuiGraphicsExtractor` instead of a `GuiGraphics`.
 - `nestedMapLists(mapKey, NestListBinding.of(getter, setter))` shows one list per map entry. `withKeys(keys, newEntry)` adds keys that are not in the map yet (every registry entry, for example), `withEntryNames(key -> name)` names each list, and `withDescription(component)` sets their tooltip.
 - `SLibTesting.assertScreenBuilds(builder, langFile)` builds a screen in a JUnit test and fails with the list of keys missing from your lang file:
 
@@ -157,6 +183,23 @@ public abstract class OtherModScreenMixin {
 ```
 
 With several ids the mixin needs all of them. A mixin without `@RequiresMod` always applies.
+
+### Always-On Client Packs
+Serve files the player keeps outside the mod, such as textures or fonts in your config folder, as a client resource pack that is always on. The player cannot turn it off or move it, it needs no `pack.mcmeta`, and every resource reload (F3+T included) lists the files again:
+
+```java
+SLibResourcePacks.registerClientPack(ResourceIds.of(MOD_ID, "resources"), Component.literal("My Mod"), files -> {
+    Path backgrounds = configDir.resolve("backgrounds");
+    if (Files.isDirectory(backgrounds)) {
+        try (Stream<Path> textures = Files.list(backgrounds)) {
+            textures.forEach(png -> files.file(ResourceIds.of(MOD_ID, "textures/gui/backgrounds/" + png.getFileName()), png));
+        }
+    }
+    files.bytes(ResourceIds.of(MOD_ID, "font/pixel.json"), fontJson.getBytes(StandardCharsets.UTF_8));
+});
+```
+
+`files.assetsFolder(root)` serves a folder laid out like a resource pack (`root/assets/<namespace>/...`). Register the pack from your client initializer.
 
 ### General Utilities
 - **Target Matcher Engine:** Item matching via exact IDs, tags (`#c:swords`), namespaces (`minecraft:*`), every item (`*`), regex (`regex:.*_sword`), and negation (`!minecraft:stick`).
@@ -223,5 +266,5 @@ modCompileOnly("com.stalemated.lib:s-lib-fabric:<version>+<minecraft>")
 - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
 
 #### Optional
-- [YACL](https://github.com/isXander/YetAnotherConfigLib): required only for the generated config screens.
+- [YACL](https://github.com/isXander/YetAnotherConfigLib): required only for the generated config screens. Minecraft 1.21 to 1.21.11 needs YACL 3.8.0 or newer, and Minecraft 26.1 and newer need YACL 3.9.4 or newer.
 - [Mod Menu](https://github.com/TerraformersMC/ModMenu) (Fabric): shows the config button.

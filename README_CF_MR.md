@@ -5,7 +5,7 @@ S-Lib is a utility and config library. My other mods use it for their configs an
 ## Dependencies
 
 - Fabric only: [Fabric API](https://modrinth.com/mod/fabric-api)
-- **Optional:** [YACL](https://modrinth.com/mod/yacl) for the in-game config screens. Without YACL everything still works, you will need to edit the config files manually.
+- **Optional:** [YACL](https://modrinth.com/mod/yacl) for the in-game config screens. Without YACL everything still works, you will need to edit the config files manually. Minecraft 1.21 to 1.21.11 needs YACL 3.8.0 or newer, and Minecraft 26.1 and newer need YACL 3.9.4 or newer.
 - **Optional, Fabric only:** [Mod Menu](https://modrinth.com/mod/modmenu)
 
 ## Versions
