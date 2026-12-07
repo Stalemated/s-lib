@@ -63,6 +63,7 @@ public class YaclCategoryBuilder<T> {
      *
      * @param name the tab name
      * @return this builder
+     * @throws NullPointerException if {@code name} is {@code null}
      */
     public YaclCategoryBuilder<T> name(Component name) {
         this.name = Objects.requireNonNull(name, "name cannot be null");
@@ -83,10 +84,14 @@ public class YaclCategoryBuilder<T> {
 
     /**
      * Adds a YACL group built elsewhere. YACL saves its options through their own bindings; they
-     * are not part of the S-Lib draft.
+     * are not part of the S-Lib draft. On a screen that has {@link #nestedList(String)},
+     * {@link #nestedMap(String)}, or {@link #nestedMapLists(String, NestListBinding)}, clicking
+     * Reset rebuilds the screen, so custom YACL options lose the default value they were just
+     * reset to.
      *
      * @param customGroup the group to add
      * @return this builder
+     * @throws NullPointerException if {@code customGroup} is {@code null}
      */
     public YaclCategoryBuilder<T> group(OptionGroup customGroup) {
         this.groups.add(Objects.requireNonNull(customGroup, "customGroup cannot be null"));
@@ -214,7 +219,8 @@ public class YaclCategoryBuilder<T> {
      *
      * @param nestPrefix key of a {@code @Nest} field
      * @return this builder
-     * @throws IllegalArgumentException if {@code nestPrefix} is not a {@code @Nest} category
+     * @throws IllegalArgumentException if {@code nestPrefix} is empty after stripping a trailing
+     *                                  dot, or is not a {@code @Nest} category
      * @throws UnsupportedOperationException if an option under it has no controller
      */
     public YaclCategoryBuilder<T> nested(String nestPrefix) {
@@ -231,7 +237,8 @@ public class YaclCategoryBuilder<T> {
      * @param nestPrefix key of a {@code @Nest} field; a trailing dot is fine
      * @param customizer changes the group before it is built, or {@code null}
      * @return this builder
-     * @throws IllegalArgumentException if {@code nestPrefix} is not a {@code @Nest} category
+     * @throws IllegalArgumentException if {@code nestPrefix} is empty after stripping a trailing
+     *                                  dot, or is not a {@code @Nest} category
      * @throws UnsupportedOperationException if an option under it has no controller
      */
     public YaclCategoryBuilder<T> nested(String nestPrefix, Consumer<YaclGroupBuilder<T>> customizer) {
@@ -261,8 +268,11 @@ public class YaclCategoryBuilder<T> {
     /**
      * Adds the entries of a map of POJOs. A header holds a New Entry Key field and an Add Entry
      * button. Then each entry gets a collapsed group, named after its key, with one option per
-     * POJO field and a Remove Entry button. Add Entry ignores a blank or repeated key and logs
-     * why. The changes stay in the draft until the player saves.
+     * POJO field and a Remove Entry button. Add Entry ignores a blank key, a repeated key, or a
+     * key differing only in case from an existing entry, and logs why (listing both keys on a case
+     * clash). The Reset button restores the map to its default entries (kept pending until Save),
+     * and fields of entries absent from the defaults take their field defaults from a fresh
+     * entry instance. Changes stay in the draft until the player saves.
      * <p>
      * The Add Entry and Remove Entry buttons need the screen from
      * {@link YaclScreenBuilder#generateScreen()}.
@@ -321,14 +331,17 @@ public class YaclCategoryBuilder<T> {
     /**
      * Like {@link #nestedMap(String)}, for a list of POJOs and without the key field. Each group
      * is named by its number, from 1, followed by the first non-blank {@code String} field among
-     * {@code comment}, {@code name} and {@code id}, if there is one.
+     * {@code comment}, {@code name} and {@code id}, if there is one. The Reset button restores the
+     * list to its default entries (kept pending until Save), and fields of entries beyond the
+     * defaults take their field defaults from a fresh entry instance.
      * <p>
      * The Add Entry and Remove Entry buttons need the screen from
      * {@link YaclScreenBuilder#generateScreen()}.
      *
      * @param listKey key of a {@code List} option
      * @return this builder
-     * @throws IllegalArgumentException if no option has that key
+     * @throws IllegalArgumentException if no option has that key, or the field at {@code listKey}
+     *                                  is not a {@code List} (listing its key and type)
      * @throws UnsupportedOperationException if the element type has no no-args constructor or initial supplier, or a field has no controller
      */
     public YaclCategoryBuilder<T> nestedList(String listKey) {
@@ -366,6 +379,9 @@ public class YaclCategoryBuilder<T> {
      * of the map. Editing the list of a key that is not in the map creates its entry with
      * {@code binding.newEntry()}; without one, the edit is dropped. If the map has a
      * {@code @Title}, a header goes first. {@code @EnabledIf} does not apply to these lists.
+     * <p>
+     * The Reset button restores the map to its default entries (kept pending until Save), and
+     * entries absent from the defaults take their field defaults from a fresh entry instance.
      *
      * @param mapKey key of a {@code Map} option with {@code String} keys
      * @param binding how to read and write the list of each POJO
@@ -398,9 +414,17 @@ public class YaclCategoryBuilder<T> {
      * group with that name. {@code @Nest} lists and maps of POJOs go to {@link #nestedList(String)}
      * and {@link #nestedMap(String)}, other lists and maps to {@link #listOption(String)} and
      * {@link #mapPairsOption(String)}, and every other {@code @Nest} field to {@link #nested(String)}.
+     * <p>
+     * A {@code Pattern} option with {@code LITERAL} or {@code CANON_EQ} in its current or default
+     * value is shown grayed out with its pattern and {@code s_lib.config_screen.pattern_not_editable},
+     * and is never changed by the screen. Inside a list, map, or POJO entry field, such a
+     * {@code Pattern} cannot be displayed yet.
      *
      * @return this builder
-     * @throws IllegalArgumentException if a method it calls throws one, for example for an invalid {@code @EnabledIf}
+     * @throws IllegalArgumentException if a method it calls throws one, for example for an invalid
+     *                                  {@code @EnabledIf} or a {@code @Nest Set} of POJOs (listing
+     *                                  its key; screens only edit {@code List} containers of POJOs,
+     *                                  though files still read and save the {@code Set})
      * @throws UnsupportedOperationException if an option has no controller
      */
     public YaclCategoryBuilder<T> autoGenerate() {

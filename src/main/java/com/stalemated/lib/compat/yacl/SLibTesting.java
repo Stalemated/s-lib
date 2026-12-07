@@ -37,8 +37,10 @@ public final class SLibTesting {
      * {@code langFile} or in the S-Lib lang file. Any exception from building the screen fails
      * the test too.
      * <p>
-     * It checks the names of tabs, groups and options and the text of labels. Keys with a
-     * fallback, like descriptions and enum value names, are not checked.
+     * It checks, whenever a key has no fallback, the names and tooltips of tabs, the names and
+     * descriptions of groups and options, the text of labels, and the text of {@code ButtonOption}
+     * controls. YACL's default button text ({@code yacl.control.action.execute}) and keys that
+     * carry a fallback (like enum value names and default empty descriptions) are not checked.
      *
      * @param screen the builder to test, with registered or in-memory managers
      * @param langFile path of the mod's {@code en_us.json}, which must be a JSON object

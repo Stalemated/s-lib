@@ -9,7 +9,9 @@ import java.lang.annotation.Target;
  * Limits a {@code long} or {@code Long} option, or the contents of a {@link Nest} collection or
  * map of them, to {@code [min, max]}. In YACL screens the option becomes a slider.
  * <p>
- * Values are clamped when the config loads, changes, saves or arrives from the network.
+ * Values are clamped when the config loads, changes, saves or arrives from the network. A
+ * number outside the {@code long} range clamps to the nearest bound, while {@code NaN} is not
+ * clamped and throws {@code IllegalArgumentException} (for example in {@code modifyOptions}).
  * {@code min} must not be greater than {@code max} and {@code step} must be greater than 0, or
  * building the config fails.
  * <p>

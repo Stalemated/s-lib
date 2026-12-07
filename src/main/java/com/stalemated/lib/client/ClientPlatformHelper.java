@@ -39,6 +39,7 @@ public final class ClientPlatformHelper {
      * mod construction, before {@code RegisterKeyMappingsEvent} fires.
      *
      * @param keyBinding the key mapping to register
+     * @throws NullPointerException if {@code keyBinding} is {@code null}
      * @throws IllegalStateException on Forge and NeoForge, if called after {@code RegisterKeyMappingsEvent}
      */
     public static void registerKeyBinding(KeyMapping keyBinding) {

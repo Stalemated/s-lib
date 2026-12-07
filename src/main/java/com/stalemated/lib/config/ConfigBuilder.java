@@ -121,8 +121,12 @@ public abstract class ConfigBuilder<T, M extends ConfigManager<T>, B extends Con
 
     /**
      * Changes the {@link GsonBuilder} of this config. S-Lib applies its defaults first: nulls are
-     * written, {@code @Ignore} fields are skipped, and there are adapters for {@code String},
-     * {@code Color}, {@code UUID}, {@code Pattern}, {@code ResourceLocation} and {@code TextColor}.
+     * written, {@code @Ignore} fields are skipped, and there are adapters for {@code enum} types
+     * (unknown constant names fail as invalid values instead of reading as {@code null}),
+     * {@code String}, {@code Color} (accepting strings or whole ARGB integers, rejecting decimals),
+     * {@code UUID}, {@code Pattern}, {@code ResourceLocation} and {@code TextColor} (with ids,
+     * {@code UUID}, {@code Pattern} and {@code TextColor} requiring quoted text). Registering your
+     * own adapter for a type or enum still takes precedence.
      * <p>
      * The resulting {@code Gson} is used for the file, deep copies, network packets and
      * {@link ConfigManager#toJson(Object)}. A field naming policy also changes the keys written to
@@ -154,7 +158,8 @@ public abstract class ConfigBuilder<T, M extends ConfigManager<T>, B extends Con
     /**
      * Adds a listener that runs after each successful save, with the saved instance. It does not
      * run if writing fails. In a synced config it also runs on the server when it saves a change
-     * sent by a client.
+     * sent by a client; if saving that client change fails on the server, the change is undone
+     * and not broadcast, and that client receives the server config again.
      *
      * @param listener gets the saved config
      * @return this builder
@@ -170,6 +175,12 @@ public abstract class ConfigBuilder<T, M extends ConfigManager<T>, B extends Con
      * {@code modify} that changed something and, in synced configs, when the values from the
      * server change. It does not run on load, only on a {@link LocalConfigManager#reload()}
      * that changed a value.
+     * <p>
+     * In a {@link SyncedConfigManager}, joining a server can fire listeners twice (each time
+     * only if at least one value changed): first with {@code OVERRIDE_CLIENT} options set to
+     * their defaults while the client does not yet know whether the server has this config, and
+     * a second time when the server values arrive. A server without S-Lib or without this
+     * config sends nothing, so only the first call runs.
      * <p>
      * Same as {@link ConfigManager#onChange(Consumer)} on the built manager, but there is no
      * {@link Subscription} to remove it.
@@ -236,13 +247,19 @@ public abstract class ConfigBuilder<T, M extends ConfigManager<T>, B extends Con
     /**
      * Builds the manager and registers it: the file is loaded, or created with defaults if it is
      * missing or empty. A synced config also claims its sync channel and registers its network
-     * receivers.
+     * receivers. If registration fails, everything claimed or registered so far (file, sync
+     * channel, and receivers) is released while leaving any pre-existing conflicting receiver in
+     * place, so {@code register()} can be retried after fixing the conflict.
      * <p>
      * Call it from your mod initializer, not from a static initializer, so the file loads at a
      * known point.
      *
      * @return the registered manager, ready for {@code get()}
-     * @throws IllegalArgumentException if {@code defaultFactory} or the config schema is invalid
+     * @throws IllegalArgumentException if {@code defaultFactory} or the config schema is invalid,
+     *                                  or if two fields in the config or inside a {@code @Nest}
+     *                                  list/map entry collide on the same file key (differing only
+     *                                  in case, or matching another field's {@code @SerializedName}
+     *                                  alias)
      * @throws IllegalStateException if another config already uses the same file or sync channel,
      *                               or another receiver is registered on one of its channels
      */

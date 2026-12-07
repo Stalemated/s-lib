@@ -45,8 +45,8 @@ public final class ResourceIds {
     /**
      * Returns whether {@code text} is a syntactically valid {@link ResourceLocation}.
      *
-     * @param text the text to check
-     * @return {@code true} if {@code text} can be parsed as a {@link ResourceLocation}
+     * @param text the text to check, or {@code null}
+     * @return {@code true} if {@code text} is non-{@code null} and can be parsed as a {@link ResourceLocation}
      */
     public static boolean isValid(String text) {
         return text != null && ResourceLocation.tryParse(text) != null;

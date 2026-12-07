@@ -13,11 +13,12 @@ public final class ScrollMathUtil {
      * Calculates the horizontal pixel offset for a ping-pong scroll cycle with pauses at
      * both ends.
      *
-     * @param overflowWidth number of pixels the text is wider than the visible area; 0 or fewer returns 0
-     * @param speedPixelsPerSecond scroll speed in pixels per second; must be greater than 0
-     * @param pauseMs pause duration in milliseconds at the start and end of each sweep
+     * @param overflowWidth number of pixels the text is wider than the visible area; 0 or fewer returns 0 immediately without checking the other arguments
+     * @param speedPixelsPerSecond scroll speed in pixels per second; must be finite and greater than 0 when {@code overflowWidth > 0}
+     * @param pauseMs pause duration in milliseconds at the start and end of each sweep; must be 0 or greater when {@code overflowWidth > 0}
      * @param elapsedTime elapsed milliseconds since the scroll cycle began
      * @return horizontal offset in pixels, from 0 to {@code overflowWidth}
+     * @throws IllegalArgumentException if {@code overflowWidth > 0} and {@code speedPixelsPerSecond} is not finite and greater than 0, or {@code pauseMs} is negative
      */
     public static int calculateScrollOffset(int overflowWidth, double speedPixelsPerSecond, long pauseMs, long elapsedTime) {
         if (overflowWidth <= 0) return 0;

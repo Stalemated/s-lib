@@ -15,6 +15,11 @@ import java.util.function.Function;
 /**
  * YACL {@link ControllerBuilder} for a dropdown that picks one value from a fixed list. Each
  * value is shown with a {@link ValueFormatter}; the player can't type in it. Client only.
+ * <p>
+ * The list opens scrolled to the current value. Only left-click opens the list and picks a
+ * value, and a second left-click on the field closes it; closing without picking (Escape or an
+ * outside click) keeps the current value. Right and middle clicks on the field or list do not
+ * close it.
  *
  * @param <T> the option value type
  */

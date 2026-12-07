@@ -1,5 +1,6 @@
 package com.stalemated.lib.config;
 
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -11,7 +12,8 @@ import java.util.function.Supplier;
  * {@link InMemoryConfigManager} implement it.
  * <p>
  * Changes are not synchronized: call {@code modify} and {@code save} from the main thread of
- * their side.
+ * their side. On a singleplayer world open to LAN, a guest's override change is applied on
+ * the host's client thread.
  *
  * @param <T> the config model type
  */
@@ -61,15 +63,19 @@ public interface ConfigManager<T> {
      * Runs {@code mutator} on a copy of the current config and applies what changed.
      * <p>
      * Values are clamped. If something changed, the config is saved once and the change
-     * listeners run; if nothing changed, nothing is saved. If {@code mutator} throws, nothing is
-     * applied. A {@link SyncedConfigManager} also sends the changes over the network.
+     * listeners run; if nothing changed, nothing is saved. If {@code mutator} throws or saving
+     * fails, nothing is applied. A {@link SyncedConfigManager} also sends the changes over the
+     * network after saving succeeds.
      *
      * @param mutator changes the copy it gets
      * @throws NullPointerException if {@code mutator} is {@code null}
      * @throws IllegalStateException if the manager is not registered yet
      * @throws IllegalArgumentException if the mutator leaves a value that can never be valid,
-     *                                  like {@code NaN}
-     * @throws java.io.UncheckedIOException if saving fails; the new values stay in memory
+     *                                  like {@code NaN}, or a map with two keys that differ only
+     *                                  in case (listing both keys)
+     * @throws UncheckedIOException if saving fails; nothing is applied, change listeners
+     *                                      do not run, and a {@link SyncedConfigManager} sends
+     *                                      nothing
      */
     void modify(Consumer<T> mutator);
 
@@ -77,15 +83,23 @@ public interface ConfigManager<T> {
      * Sets several options in one change, like {@link #modify(Consumer)}. Each value is clamped
      * first. Config screens save through this method.
      * <p>
-     * The default implementation goes through {@code modify}. The S-Lib managers compare the
-     * values with the current config directly, and check that every option comes from
-     * {@link #getOptionTree()} before they apply anything.
+     * The default implementation goes through {@code modify}, so if an exception is thrown
+     * nothing is applied. The S-Lib managers compare the values with the current config
+     * directly, check that every option comes from {@link #getOptionTree()} and matches its
+     * field type before applying anything, and fail atomically if saving fails.
      *
      * @param values new value per option, with the options taken from {@link #getOptionTree()}
      * @throws NullPointerException if {@code values} is {@code null}
-     * @throws IllegalArgumentException if a value can never be valid, or an option belongs to
-     *                                  another config
-     * @throws RuntimeException if a value does not match the type of its field
+     * @throws IllegalArgumentException if an option belongs to another config, a value can never
+     *                                  be valid, a map has two keys that differ only in case
+     *                                  (listing both keys), or (in S-Lib managers) a value does
+     *                                  not match the type of its field (listing option and value)
+     * @throws RuntimeException in custom implementations delegating to the default method, if
+     *                          {@link OptionInfo#setValue(Object, Object)} rejects a mismatched
+     *                          field type
+     * @throws UncheckedIOException if saving fails; nothing is applied, change listeners
+     *                                      do not run, and a {@link SyncedConfigManager} sends
+     *                                      nothing
      */
     default void modifyOptions(Map<OptionInfo, ?> values) {
         modify(copy -> values.forEach((option, value) -> option.setValue(copy, value)));
@@ -97,6 +111,12 @@ public interface ConfigManager<T> {
      * when the values from the server change. It does not run on load, only on a
      * {@link LocalConfigManager#reload()} that changed a value.
      * <p>
+     * In a {@link SyncedConfigManager}, joining a server can fire listeners twice (each time
+     * only if at least one value changed): first with {@code OVERRIDE_CLIENT} options set to
+     * their defaults while the client does not yet know whether the server has this config, and
+     * a second time when the server values arrive. A server without S-Lib or without this
+     * config sends nothing, so only the first call runs.
+     * <p>
      * If a listener throws, the error is logged and the other listeners still run.
      *
      * @param listener gets the current config
@@ -107,7 +127,8 @@ public interface ConfigManager<T> {
 
     /**
      * Creates a manager to edit one element of a list in this config, for example in its own
-     * config screen.
+     * config screen. The returned manager uses the {@code Gson} of this config, including its
+     * {@code gsonCustomizer}.
      * <p>
      * The element is found by identity in the list of {@link #get()}. Saving the returned
      * manager copies the element and writes it back at the same index with
@@ -121,7 +142,8 @@ public interface ConfigManager<T> {
      * @param <E> the list element type
      * @return a manager for that element; it needs no {@code register()}
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code element} is not in the list
+     * @throws IllegalArgumentException if {@code element} is not in the list or {@code defaults}
+     *                                  returns {@code null}
      */
     default <E> ConfigManager<E> editListElement(Function<T, List<E>> list, E element, Supplier<E> defaults) {
         return InMemoryConfigManager.forListElement(this, list, element, defaults);
@@ -129,17 +151,20 @@ public interface ConfigManager<T> {
 
     /**
      * Creates a manager to edit a new element for a list in this config. The element starts
-     * with the values from {@code defaults}.
+     * with the values from {@code defaults}, and the returned manager uses the {@code Gson} of
+     * this config, including its {@code gsonCustomizer}.
      * <p>
-     * The first save adds the element at the end of the list. Later saves replace that same
-     * element. If the list gets shorter than its index, the save fails with an
-     * {@code IllegalStateException}.
+     * The first save adds the element at the end of the list; if the config rejects that save
+     * (for example, on an unmodded server), the next save tries to add the element again. Once
+     * added, later saves replace that same element. If the list gets shorter than its index, the
+     * save fails with an {@code IllegalStateException}.
      *
      * @param list returns the live, mutable list of a config instance
      * @param defaults returns a new default element on every call
      * @param <E> the list element type
      * @return a manager for the new element; it needs no {@code register()}
      * @throws NullPointerException if any argument is {@code null}
+     * @throws IllegalArgumentException if {@code defaults} returns {@code null}
      */
     default <E> ConfigManager<E> addListElement(Function<T, List<E>> list, Supplier<E> defaults) {
         return InMemoryConfigManager.forNewListElement(this, list, defaults);
@@ -163,7 +188,7 @@ public interface ConfigManager<T> {
      * @param type the class to read
      * @param <V> the type to read
      * @return the value, or {@code null} if the JSON is {@code null}
-     * @throws com.google.gson.JsonParseException if {@code json} is not valid JSON for {@code type}, including a value the S-Lib adapters cannot read
+     * @throws com.google.gson.JsonParseException if {@code json} is not valid JSON for {@code type}, including a value the S-Lib adapters cannot read or an unknown enum constant name (listing the value)
      */
     default <V> V fromJson(String json, Class<V> type) {
         return getOptionTree().gson().fromJson(json, type);

@@ -42,7 +42,10 @@ import static com.stalemated.lib.SLib.LOGGER;
  * A new registry already handles {@code boolean}, {@code int}, {@code long}, {@code float} and
  * {@code double} with their wrappers, {@code String}, {@code Color}, {@code TextColor},
  * {@code ResourceLocation}, {@code UUID} and {@code Pattern}. Numbers with a range annotation get
- * a slider. Enums need no registration: they get a dropdown.
+ * a slider. Enums need no registration: they get a dropdown. A {@code Pattern} option with
+ * {@code LITERAL} or {@code CANON_EQ} in its current or default value is rendered grayed out with
+ * its pattern and {@code s_lib.config_screen.pattern_not_editable}, and is never modified by
+ * the screen; inside a list, map, or POJO entry field it cannot be displayed yet.
  */
 public class YaclControllerRegistry {
 
@@ -315,6 +318,7 @@ public class YaclControllerRegistry {
      * @param type the element type; its subtypes use it too unless they have their own
      * @param supplier makes a new element
      * @param <E> the element type
+     * @throws NullPointerException if {@code type} or {@code supplier} is {@code null}
      */
     public <E> void registerInitialSupplier(Class<E> type, Supplier<E> supplier) {
         Objects.requireNonNull(type, "type cannot be null");

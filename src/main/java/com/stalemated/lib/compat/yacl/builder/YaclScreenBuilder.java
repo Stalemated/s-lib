@@ -204,7 +204,9 @@ public class YaclScreenBuilder {
     /**
      * Adds a YACL category made by {@code customCategory}. The supplier runs every time the
      * screen is built or rebuilt, so it must create a new category on each call. Its options are
-     * saved by their own YACL bindings, not by S-Lib.
+     * saved by their own YACL bindings, not by S-Lib. On a screen that also has {@code nestedList},
+     * {@code nestedMap}, or {@code nestedMapLists}, clicking Reset rebuilds the screen, so
+     * options in a custom category lose the default value they were just reset to.
      *
      * @param customCategory makes the category
      * @return this builder
@@ -344,7 +346,14 @@ public class YaclScreenBuilder {
     /**
      * Builds the S-Lib config screen. It rebuilds itself after save, undo, adding or removing
      * entries, and when the server or another player changes the config, keeping the open tab,
-     * the scroll and the open groups.
+     * the scroll, the open groups, and the search text (in YACL 3.9.4 and newer, a single search
+     * across tabs taken from the open tab's search field, jumping to the first matching tab if
+     * the current tab has no matches; in older versions, each tab keeps its own search).
+     * <p>
+     * Clicking Save or Done flushes the currently focused text or number field before committing;
+     * fields not being edited are not re-parsed from text. If saving rejects a value (such as a
+     * map with two keys differing only in case), the edits stay pending and the reason is logged,
+     * just like when writing fails.
      * <p>
      * Errors from the tab contents, like an unknown option key, are thrown here.
      *

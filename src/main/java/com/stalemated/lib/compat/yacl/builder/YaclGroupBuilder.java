@@ -90,10 +90,13 @@ public class YaclGroupBuilder<T> {
 
     /**
      * Adds a YACL option built elsewhere, at this position. YACL saves it through its own
-     * binding; it is not part of the S-Lib draft.
+     * binding; it is not part of the S-Lib draft. On a screen that has {@code nestedList},
+     * {@code nestedMap}, or {@code nestedMapLists}, clicking Reset rebuilds the screen, so this
+     * option loses the default value it was just reset to.
      *
      * @param customOption the option to add
      * @return this builder
+     * @throws NullPointerException if {@code customOption} is {@code null}
      */
     public YaclGroupBuilder<T> option(Option<?> customOption) {
         Objects.requireNonNull(customOption, "customOption cannot be null");

@@ -58,7 +58,10 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
     /**
      * Registers the config: claims the file and the sync channel, registers the network
      * receivers, loads the file, runs the load failure listeners if the load failed, and then the
-     * load listeners. The file is handled like in {@link LocalConfigManager#register()}.
+     * load listeners. If registration fails, it releases the file, sync channel and any receivers
+     * it registered while leaving any pre-existing conflicting receiver intact, so
+     * {@code register()} can be retried. The file is handled like in
+     * {@link LocalConfigManager#register()}.
      *
      * @throws IllegalStateException if this manager is already registered, if another registered
      *                               config already uses the same file or sync channel, or if
@@ -143,7 +146,8 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
      * <p>
      * A remote client sends it after the first config packet from the server and after each
      * change. The host of a singleplayer or LAN world sends it when joining, if the config has
-     * {@code INFORM_SERVER} options. It is removed when the player leaves.
+     * {@code INFORM_SERVER} options. Entries are removed when each player leaves, and all entries
+     * are cleared when the server stops.
      *
      * @param player a player on this server
      * @return the config the player sent, or empty if it sent none yet
@@ -225,7 +229,8 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
      * Returns the local config, the one saved in the file, whatever the connection state.
      * <p>
      * On the server this is the config that counts. In singleplayer, the client and the
-     * integrated server share this instance.
+     * integrated server share this instance. While connected to a modded server, the active
+     * server view returned by {@link #get()} does not share lists or maps with {@code local()}.
      *
      * @return the local config
      * @throws IllegalStateException if called before {@link #register()}
@@ -249,6 +254,7 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
      * bytes, nothing is sent and an error is logged.
      *
      * @param player the player to send the config to
+     * @throws NullPointerException if {@code player} is {@code null}
      */
     public void sendConfigToPlayer(ServerPlayer player) {
         Objects.requireNonNull(player, "player cannot be null");
@@ -256,13 +262,16 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
     }
 
     /**
-     * Clamps the local config, writes it to disk, and runs the save and change listeners.
-     * Nothing is sent over the network.
+     * Clamps the local config, writes it to disk, copies non-{@code OVERRIDE_CLIENT} options into
+     * the active server view (deep-copying lists and maps), and runs the save and change
+     * listeners. Nothing is sent over the network.
      * <p>
      * Fields changed by hand are only clamped here and never sent to other players; use
      * {@link #modify(Consumer)} for both, or call {@link #sendConfigToPlayer(ServerPlayer)}.
      *
      * @throws IllegalStateException if called before {@link #register()}
+     * @throws IllegalArgumentException if a map contains two keys that differ only in case
+     *                                  (listing both keys)
      * @throws UncheckedIOException if writing fails; change listeners still run, save listeners
      *                              do not
      */
@@ -306,13 +315,16 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
      *     change them, and rejected with an error if the packet is too big for the server. On a
      *     server without the mod, they are rejected with a warning.</li>
      * </ul>
-     * It saves and sends at most once per call. If {@code mutator} throws, nothing is applied.
+     * It saves and sends at most once per call. If {@code mutator} throws or saving fails, nothing
+     * is applied.
      *
      * @param mutator changes the copy it gets
      * @throws IllegalStateException if called before {@link #register()}
      * @throws IllegalArgumentException if the mutator leaves a value that can never be valid,
-     *                                  like {@code NaN}
-     * @throws UncheckedIOException if writing local changes fails; the new values stay in memory
+     *                                  like {@code NaN}, or a map with two keys that differ only
+     *                                  in case (listing both keys)
+     * @throws UncheckedIOException if writing local changes fails; nothing is applied, change
+     *                              listeners do not run, and nothing is sent over the network
      */
     @Override
     public void modify(Consumer<T> mutator) {
@@ -321,15 +333,18 @@ public final class SyncedConfigManager<T> implements ConfigManager<T> {
 
     /**
      * Sets several options in one change and sends them like {@link #modify(Consumer)}. Every
-     * option must come from {@link #getOptionTree()}; this is checked before anything is applied.
-     * Each value is clamped and values that do not change are skipped.
+     * option must come from {@link #getOptionTree()} and every value must match the type of its
+     * field; both are checked before anything is applied. Each value is clamped, values that do
+     * not change are skipped, and if saving fails nothing is applied.
      *
      * @param values new value per option
      * @throws IllegalStateException if called before {@link #register()}
-     * @throws IllegalArgumentException if an option belongs to another config, or a value can
-     *                                  never be valid
-     * @throws RuntimeException if a value does not match the type of its field
-     * @throws UncheckedIOException if writing local changes fails
+     * @throws IllegalArgumentException if an option belongs to another config, a value does not
+     *                                  match the type of its field (listing option and value), a
+     *                                  value can never be valid, or a map has two keys that differ
+     *                                  only in case (listing both keys)
+     * @throws UncheckedIOException if writing local changes fails; nothing is applied, change
+     *                              listeners do not run, and nothing is sent over the network
      */
     @Override
     public void modifyOptions(Map<OptionInfo, ?> values) {

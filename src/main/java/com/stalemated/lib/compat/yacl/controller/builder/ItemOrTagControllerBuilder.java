@@ -16,6 +16,12 @@ import java.util.Objects;
  * {@code regex:} patterns and {@code !} negations, and each kind gets its own color.
  * Client only.
  * <p>
+ * Press Enter or left-click a suggestion to pick it. Press Escape to close the list and keep
+ * the typed text without applying it; typed text is applied on focus loss, when clicking Save,
+ * or when YACL closes the list on an outside click, window resize, or scrolling out of view.
+ * Only left-click opens the list and picks suggestions; right and middle clicks on the field
+ * or list do nothing.
+ * <p>
  * The suggestions are read from the item registry, and from the loaded tags, the first time
  * the dropdown asks for them.
  */

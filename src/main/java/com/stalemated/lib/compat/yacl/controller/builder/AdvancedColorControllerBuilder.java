@@ -25,6 +25,7 @@ public class AdvancedColorControllerBuilder implements ControllerBuilder<String>
      *
      * @param option the option that holds the color as text
      * @return a new {@link AdvancedColorControllerBuilder}
+     * @throws NullPointerException if {@code option} is {@code null}
      */
     public static AdvancedColorControllerBuilder create(Option<String> option) {
         Objects.requireNonNull(option, "option cannot be null");

@@ -37,9 +37,10 @@ public final class YaclPojoFieldBuilder {
      * @param context The shared YACL context.
      * @param containerInfo The option metadata for the parent container (Map or List).
      * @param entry The accessor of the entry inside the container.
-     * @param defaultItem The default value of the entry, or null if the container defaults do not have it.
+     * @param defaultItem A fresh default instance of the entry POJO (never {@code null}).
      * @param field The reflective field in the POJO.
      * @return The built {@link Option}.
+     * @throws NullPointerException If {@code defaultItem} is {@code null}.
      * @throws UnsupportedOperationException If no controller or text conversion can edit the field type.
      */
     public static Option<?> buildPojoFieldOption(

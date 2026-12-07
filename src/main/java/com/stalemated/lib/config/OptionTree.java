@@ -29,8 +29,10 @@ import java.util.function.Supplier;
  * {@link ConfigManager#getOptionTree()}.
  * <p>
  * It holds every option, {@link Nest} category and {@link Sync} mode, with superclass fields
- * first. Invalid annotations fail here with an {@code IllegalArgumentException}. Nested objects
- * that are {@code null} in the default instance are created here.
+ * first. Invalid annotations or {@link Nest} cycles (a class nesting itself directly or
+ * indirectly, including as a collection or map element) fail here with an
+ * {@code IllegalArgumentException} naming the key and type. Nested objects that are {@code null}
+ * in the default instance are created here.
  */
 public class OptionTree {
 
@@ -346,6 +348,10 @@ public class OptionTree {
     /**
      * Compares two option values deeply, skipping {@code static}, {@code transient} and
      * {@link Ignore} fields.
+     * <p>
+     * Iteration order is significant when comparing two insertion-ordered maps
+     * ({@link LinkedHashMap} or Gson's {@code LinkedTreeMap}) or two {@link LinkedHashSet}s;
+     * for all other maps and sets, order is ignored.
      *
      * @param a a value, or {@code null}
      * @param b another value, or {@code null}

@@ -114,10 +114,12 @@ public final class LocalConfigManager<T> implements ConfigManager<T> {
 
     /**
      * Registers the config: claims the file, loads it, runs the load failure listeners if the
-     * load failed, and then the load listeners.
+     * load failed, and then the load listeners. If loading throws, the manager releases its file
+     * claim and stays unregistered, so {@code register()} can be called again.
      * <p>
      * With the default JSON5 file, a missing or empty file is created with defaults. The file is
-     * rewritten when options are missing, clamped, or stored under an old key. An invalid value
+     * rewritten (without a backup) when options are missing, clamped, or stored under an old key
+     * or with different casing (such as {@code SPEED} for {@code speed}). An invalid value
      * only drops itself: an option or a field of a nested object keeps its default, and an
      * element of a list or map is removed, at any depth. Before it drops unknown keys or invalid
      * values, S-Lib saves a backup named
@@ -149,18 +151,23 @@ public final class LocalConfigManager<T> implements ConfigManager<T> {
     /**
      * Reads the config again with its {@link ConfigProvider}, as {@link #register()} does after
      * it claims the file: it loads, runs the load failure listeners if the load failed, and then
-     * the load listeners. If a value changed, the change listeners run after them.
+     * the load listeners. If a value changed, the change listeners run after them, even when a
+     * custom {@link ConfigProvider} loads in place into the same instance.
      * <p>
      * The default JSON5 file is read with the same rules as in {@link #register()}. An invalid
      * value only drops itself, and a file that is not valid JSON5 is backed up and left as it is,
      * and the config keeps the values it had in memory. A missing file is created again with
      * defaults, which become the values of the config.
      * <p>
-     * After a reload, {@link #get()} returns a new instance; code that kept the old one still sees
-     * the old values. Call it on the thread that uses the config, like the game thread: it is not
-     * synchronized with {@code modify} or {@code save} on other threads.
+     * With the default JSON5 file provider, {@link #get()} returns a new instance after a reload,
+     * so code that kept the old reference still sees the old values; a custom provider that
+     * mutates its existing instance keeps returning the same object. Call it on the thread that
+     * uses the config, like the game thread: it is not synchronized with {@code modify} or
+     * {@code save} on other threads.
      *
      * @throws IllegalStateException if called before {@link #register()}
+     * @throws IllegalArgumentException if the current in-memory instance contains a value that
+     *                                  cannot be copied before reloading, like {@code NaN}
      */
     public void reload() {
         requireRegistered();
@@ -206,13 +213,15 @@ public final class LocalConfigManager<T> implements ConfigManager<T> {
     /**
      * Runs {@code mutator} on a copy of the config and applies what changed. Values are clamped,
      * and if something changed the config is saved once and the change listeners run. If
-     * {@code mutator} throws, the config stays as it was. {@code @Sync} modes are ignored.
+     * {@code mutator} throws or saving fails, nothing is applied. {@code @Sync} modes are ignored.
      *
      * @param mutator changes the copy it gets
      * @throws IllegalStateException if called before {@link #register()}
      * @throws IllegalArgumentException if the mutator leaves a value that can never be valid,
-     *                                  like {@code NaN}
-     * @throws UncheckedIOException if writing to disk fails; the new values stay in memory
+     *                                  like {@code NaN}, or a map with two keys that differ only
+     *                                  in case (listing both keys)
+     * @throws UncheckedIOException if writing to disk fails; nothing is applied and change
+     *                              listeners do not run
      */
     @Override
     public void modify(Consumer<T> mutator) {
@@ -220,16 +229,19 @@ public final class LocalConfigManager<T> implements ConfigManager<T> {
     }
 
     /**
-     * Sets several options in one change. Every option must come from {@link #getOptionTree()};
-     * this is checked before anything is applied. Each value is clamped, values that do not
-     * change are skipped, and if anything changed the config is saved once.
+     * Sets several options in one change. Every option must come from {@link #getOptionTree()} and
+     * every value must match the type of its field; both are checked before anything is applied.
+     * Each value is clamped, values that do not change are skipped, and if anything changed the
+     * config is saved once. If saving fails, nothing is applied.
      *
      * @param values new value per option
      * @throws IllegalStateException if called before {@link #register()}
-     * @throws IllegalArgumentException if an option belongs to another config, or a value can
-     *                                  never be valid
-     * @throws RuntimeException if a value does not match the type of its field
-     * @throws UncheckedIOException if writing to disk fails
+     * @throws IllegalArgumentException if an option belongs to another config, a value does not
+     *                                  match the type of its field (listing option and value), a
+     *                                  value can never be valid, or a map has two keys that differ
+     *                                  only in case (listing both keys)
+     * @throws UncheckedIOException if writing to disk fails; nothing is applied and change
+     *                              listeners do not run
      */
     @Override
     public void modifyOptions(Map<OptionInfo, ?> values) {
@@ -262,6 +274,8 @@ public final class LocalConfigManager<T> implements ConfigManager<T> {
      * something changed.
      *
      * @throws IllegalStateException if called before {@link #register()}
+     * @throws IllegalArgumentException if a map contains two keys that differ only in case
+     *                                  (listing both keys)
      * @throws UncheckedIOException if writing fails; change listeners still run, save listeners
      *                              do not
      */

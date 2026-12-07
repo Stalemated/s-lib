@@ -24,6 +24,7 @@ import java.util.function.Function;
  * @param <T> The config model type.
  * @param session The active configuration session holding the draft buffer.
  * @param synchronizer The screen-scoped registry that keeps widgets of the same option in sync.
+ * @param entryContainers Entry container options (nested lists and maps) restored to defaults by the screen Reset button.
  * @param translationPrefix The prefix of every translation key on the screen.
  * @param namingStrategy The strategy for resolving localized text and keys.
  * @param controllerRegistry The registry for controller builders and type lenses.

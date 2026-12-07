@@ -9,7 +9,12 @@ import java.lang.annotation.Target;
  * Uses the S-Lib item dropdown, with search, for a {@code String} or {@code ResourceLocation}
  * field, or a collection of them, in YACL screens.
  * <p>
- * In a {@code String} field the suggestions are only hints: any text is accepted.
+ * In a {@code String} field the suggestions are only hints: any text is accepted. Pressing
+ * Enter or left-clicking a suggestion picks it; pressing Escape closes the list and keeps the
+ * typed text without applying it. Typed text is applied on focus loss, when clicking Save, or
+ * when YACL closes the list on an outside click, window resize, or scrolling out of view. Only
+ * left-click opens the list and picks suggestions; right and middle clicks on the field or
+ * list do nothing.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)

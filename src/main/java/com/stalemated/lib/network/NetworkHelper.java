@@ -23,6 +23,9 @@ public final class NetworkHelper {
     /**
      * Sends the readable bytes of {@code buf} to {@code player} on channel {@code id}. It reads
      * {@code buf} to the end and does not release it.
+     * <p>
+     * Does not throw if the client has not registered S-Lib's channel: on NeoForge 1.20.5 and
+     * later nothing is sent; on other loaders the packet is sent and the client discards it.
      *
      * @param player the recipient player
      * @param id the channel id
@@ -38,7 +41,9 @@ public final class NetworkHelper {
      * {@code id}. It reads {@code buf} to the end and does not release it.
      * <p>
      * The vanilla limit for client to server payloads is 32767 bytes, lower than
-     * {@link #MAX_PAYLOAD_BYTES}.
+     * {@link #MAX_PAYLOAD_BYTES}. Does not throw if the server has not registered S-Lib's
+     * channel: on NeoForge 1.20.5 and later nothing is sent; on other loaders the packet is
+     * sent and the server discards it.
      *
      * @param id the channel id
      * @param buf the buffer with the payload

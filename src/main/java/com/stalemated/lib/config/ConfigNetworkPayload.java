@@ -62,6 +62,17 @@ final class ConfigNetworkPayload {
         return Optional.of(new ServerConfigMessage(options, canChange.getAsBoolean()));
     }
 
+    /**
+     * Reads a UTF-8 JSON object from {@code buf}, rejecting payloads longer than {@code maxLength}
+     * or malformed JSON with a warning.
+     * <p>
+     * Pass {@link #MAX_PAYLOAD_BYTES} for server-to-client messages and
+     * {@link #MAX_SERVER_BOUND_BYTES} for client-to-server messages.
+     *
+     * @param buf the incoming buffer
+     * @param maxLength maximum allowed character length
+     * @return the parsed JSON object, or empty if oversized or invalid
+     */
     public static Optional<JsonObject> readObject(FriendlyByteBuf buf, int maxLength) {
         try {
             return Optional.of(JsonParser.parseString(buf.readUtf(maxLength)).getAsJsonObject());
@@ -117,6 +128,20 @@ final class ConfigNetworkPayload {
         return changes;
     }
 
+    /**
+     * Applies options from a flat JSON object whose keys are dot-separated option paths to
+     * {@code target}.
+     * <p>
+     * Only options whose resolved {@link SyncMode} equals {@code acceptedMode} are updated;
+     * unknown keys are skipped, and disallowed sync modes, invalid nulls, and unparseable values
+     * are skipped with a warning, and accepted values are clamped against their option constraints.
+     *
+     * @param options flat JSON object mapping option keys to values
+     * @param tree the config schema tree
+     * @param acceptedMode only options matching this sync mode may be applied
+     * @param target the config instance to mutate
+     * @return {@code true} if at least one option value changed
+     */
     public static boolean apply(JsonObject options, OptionTree tree, SyncMode acceptedMode, Object target) {
         List<OptionChange> changes = changesIn(options, tree, acceptedMode, target);
         changes.forEach(change -> change.option().setValue(target, change.clampedValue()));
