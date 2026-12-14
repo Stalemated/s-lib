@@ -1,5 +1,7 @@
 package com.stalemated.lib.compat.yacl.registry;
 
+import com.stalemated.lib.config.annotation.SharedEnumNames;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
 import static com.stalemated.lib.compat.yacl.registry.TranslationKeys.normalize;
@@ -127,6 +129,8 @@ public interface YaclNamingStrategy {
     default Component enumValueName(String prefix, String optionKey, Enum<?> value) {
         if (value == null) return Component.empty();
         String key = optionBaseKey(prefix, optionKey) + ".value." + normalize(value.name());
+        SharedEnumNames shared = value.getDeclaringClass().getAnnotation(SharedEnumNames.class);
+        if (shared != null && !Language.getInstance().has(key)) return Component.translatableWithFallback(normalize(shared.value() + "." + value.name()), value.toString());
         return Component.translatableWithFallback(key, value.toString());
     }
 
