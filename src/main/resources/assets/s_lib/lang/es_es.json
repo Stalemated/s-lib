@@ -10,5 +10,18 @@
   "s_lib.config_screen.add_map_entry.desc": "Agrega una entrada con la clave escrita en Clave de la entrada nueva y los valores por defecto. Guarda la pantalla para conservarla.",
   "s_lib.config_screen.new_key": "Clave de la entrada nueva",
   "s_lib.config_screen.new_key.desc": "La clave de la entrada que crea Agregar entrada. No puede quedar en blanco ni ser una clave que el mapa ya tiene; \"Foo\" y \"foo\" cuentan como la misma clave.",
-  "s_lib.config_screen.comma_list": "Separa las entradas con comas. Pon una entrada entre comillas dobles para conservar una coma o los espacios del borde: \"Hola, mundo\". Dentro de las comillas, escribe \\\" para una comilla y \\\\ para una barra invertida."
+  "s_lib.config_screen.comma_list": "Separa las entradas con comas. Pon una entrada entre comillas dobles para conservar una coma o los espacios del borde: \"Hola, mundo\". Dentro de las comillas, escribe \\\" para una comilla y \\\\ para una barra invertida.",
+  "s_lib.easing.linear": "Lineal",
+  "s_lib.easing.ease_in_sine": "Entrada senoidal",
+  "s_lib.easing.ease_out_sine": "Salida senoidal",
+  "s_lib.easing.ease_in_out_sine": "Entrada/Salida senoidal",
+  "s_lib.easing.ease_in_quad": "Entrada cuadrática",
+  "s_lib.easing.ease_out_quad": "Salida cuadrática",
+  "s_lib.easing.ease_in_out_quad": "Entrada/Salida cuadrática",
+  "s_lib.easing.ease_in_cubic": "Entrada cúbica",
+  "s_lib.easing.ease_out_cubic": "Salida cúbica",
+  "s_lib.easing.ease_in_out_cubic": "Entrada/Salida cúbica",
+  "s_lib.easing.ease_in_expo": "Entrada exponencial",
+  "s_lib.easing.ease_out_expo": "Salida exponencial",
+  "s_lib.easing.ease_in_out_expo": "Entrada/Salida exponencial"
 }

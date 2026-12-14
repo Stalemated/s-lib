@@ -111,6 +111,34 @@ public final class MathUtils {
         return start + (end - start) * t;
     }
 
+    public static double easeInSine(double t) {
+        return 1.0 - Math.cos(t * Math.PI / 2.0);
+    }
+
+    public static double easeOutSine(double t) {
+        return Math.sin(t * Math.PI / 2.0);
+    }
+
+    public static double easeInOutSine(double t) {
+        return -(Math.cos(Math.PI * t) - 1.0) / 2.0;
+    }
+
+    public static double easeInQuad(double t) {
+        return t * t;
+    }
+
+    public static double easeOutQuad(double t) {
+        return 1.0 - (1.0 - t) * (1.0 - t);
+    }
+
+    public static double easeInOutQuad(double t) {
+        return t < 0.5 ? 2.0 * t * t : 1.0 - Math.pow(-2.0 * t + 2.0, 2.0) / 2.0;
+    }
+
+    public static double easeInCubic(double t) {
+        return t * t * t;
+    }
+
     /**
      * Evaluates a cubic ease-out curve for normalized progress {@code t}.
      *
@@ -121,6 +149,14 @@ public final class MathUtils {
         return 1.0 - Math.pow(1.0 - t, 3.0);
     }
 
+    public static double easeInOutCubic(double t) {
+        return t < 0.5 ? 4.0 * t * t * t : 1.0 - Math.pow(-2.0 * t + 2.0, 3.0) / 2.0;
+    }
+
+    public static double easeInExpo(double t) {
+        return t == 0.0 ? 0.0 : Math.pow(2.0, 10.0 * t - 10.0);
+    }
+
     /**
      * Evaluates an exponential ease-out curve for normalized progress {@code t}.
      *
@@ -129,6 +165,12 @@ public final class MathUtils {
      */
     public static double easeOutExpo(double t) {
         return t == 1.0 ? 1.0 : 1.0 - Math.pow(2.0, -10.0 * t);
+    }
+
+    public static double easeInOutExpo(double t) {
+        if (t == 0.0) return 0.0;
+        if (t == 1.0) return 1.0;
+        return t < 0.5 ? Math.pow(2.0, 20.0 * t - 10.0) / 2.0 : (2.0 - Math.pow(2.0, -20.0 * t + 10.0)) / 2.0;
     }
 
     /**

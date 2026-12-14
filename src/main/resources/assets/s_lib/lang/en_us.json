@@ -10,5 +10,18 @@
   "s_lib.config_screen.add_map_entry.desc": "Adds an entry with the key typed in New Entry Key and the default values. Save the screen to keep it.",
   "s_lib.config_screen.new_key": "New Entry Key",
   "s_lib.config_screen.new_key.desc": "The key of the entry that Add Entry creates. It cannot be blank or a key the map already has; \"Foo\" and \"foo\" count as the same key.",
-  "s_lib.config_screen.comma_list": "Separate the entries with commas. Put an entry in double quotes to keep a comma or the spaces around it: \"Hello, world\". Inside quotes, write \\\" for a quote and \\\\ for a backslash."
+  "s_lib.config_screen.comma_list": "Separate the entries with commas. Put an entry in double quotes to keep a comma or the spaces around it: \"Hello, world\". Inside quotes, write \\\" for a quote and \\\\ for a backslash.",
+  "s_lib.easing.linear": "Linear",
+  "s_lib.easing.ease_in_sine": "Ease In Sine",
+  "s_lib.easing.ease_out_sine": "Ease Out Sine",
+  "s_lib.easing.ease_in_out_sine": "Ease In Out Sine",
+  "s_lib.easing.ease_in_quad": "Ease In Quad",
+  "s_lib.easing.ease_out_quad": "Ease Out Quad",
+  "s_lib.easing.ease_in_out_quad": "Ease In Out Quad",
+  "s_lib.easing.ease_in_cubic": "Ease In Cubic",
+  "s_lib.easing.ease_out_cubic": "Ease Out Cubic",
+  "s_lib.easing.ease_in_out_cubic": "Ease In Out Cubic",
+  "s_lib.easing.ease_in_expo": "Ease In Expo",
+  "s_lib.easing.ease_out_expo": "Ease Out Expo",
+  "s_lib.easing.ease_in_out_expo": "Ease In Out Expo"
 }
