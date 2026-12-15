@@ -111,66 +111,145 @@ public final class MathUtils {
         return start + (end - start) * t;
     }
 
+    /**
+     * Evaluates a sine ease-in curve ({@code 1 - cos(t * pi / 2)}).
+     *
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
+     */
     public static double easeInSine(double t) {
-        return 1.0 - Math.cos(t * Math.PI / 2.0);
-    }
-
-    public static double easeOutSine(double t) {
-        return Math.sin(t * Math.PI / 2.0);
-    }
-
-    public static double easeInOutSine(double t) {
-        return -(Math.cos(Math.PI * t) - 1.0) / 2.0;
-    }
-
-    public static double easeInQuad(double t) {
-        return t * t;
-    }
-
-    public static double easeOutQuad(double t) {
-        return 1.0 - (1.0 - t) * (1.0 - t);
-    }
-
-    public static double easeInOutQuad(double t) {
-        return t < 0.5 ? 2.0 * t * t : 1.0 - Math.pow(-2.0 * t + 2.0, 2.0) / 2.0;
-    }
-
-    public static double easeInCubic(double t) {
-        return t * t * t;
+        return 1.0 - Math.cos(clampProgress(t) * Math.PI / 2.0);
     }
 
     /**
-     * Evaluates a cubic ease-out curve for normalized progress {@code t}.
+     * Evaluates a sine ease-out curve ({@code sin(t * pi / 2)}).
      *
-     * @param t progress, meant for 0 to 1; not clamped
-     * @return eased progress
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
+     */
+    public static double easeOutSine(double t) {
+        return Math.sin(clampProgress(t) * Math.PI / 2.0);
+    }
+
+    /**
+     * Evaluates a sine ease-in-out curve ({@code -(cos(pi * t) - 1) / 2}). Returns {@code -0.0}
+     * when {@code t <= 0}.
+     *
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
+     */
+    public static double easeInOutSine(double t) {
+        return -(Math.cos(Math.PI * clampProgress(t)) - 1.0) / 2.0;
+    }
+
+    /**
+     * Evaluates a quadratic ease-in curve ({@code t * t}).
+     *
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
+     */
+    public static double easeInQuad(double t) {
+        double progress = clampProgress(t);
+        return progress * progress;
+    }
+
+    /**
+     * Evaluates a quadratic ease-out curve ({@code 1 - (1 - t)^2}).
+     *
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
+     */
+    public static double easeOutQuad(double t) {
+        double remaining = 1.0 - clampProgress(t);
+        return 1.0 - remaining * remaining;
+    }
+
+    /**
+     * Evaluates a quadratic ease-in-out curve ({@code 2 * t^2} for {@code t < 0.5}, otherwise
+     * {@code 1 - (-2 * t + 2)^2 / 2}).
+     *
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
+     */
+    public static double easeInOutQuad(double t) {
+        double progress = clampProgress(t);
+        return progress < 0.5 ? 2.0 * progress * progress : 1.0 - Math.pow(-2.0 * progress + 2.0, 2.0) / 2.0;
+    }
+
+    /**
+     * Evaluates a cubic ease-in curve ({@code t^3}).
+     *
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
+     */
+    public static double easeInCubic(double t) {
+        double progress = clampProgress(t);
+        return progress * progress * progress;
+    }
+
+    /**
+     * Evaluates a cubic ease-out curve ({@code 1 - (1 - t)^3}).
+     *
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
      */
     public static double easeOutCubic(double t) {
-        return 1.0 - Math.pow(1.0 - t, 3.0);
-    }
-
-    public static double easeInOutCubic(double t) {
-        return t < 0.5 ? 4.0 * t * t * t : 1.0 - Math.pow(-2.0 * t + 2.0, 3.0) / 2.0;
-    }
-
-    public static double easeInExpo(double t) {
-        return t == 0.0 ? 0.0 : Math.pow(2.0, 10.0 * t - 10.0);
+        return 1.0 - Math.pow(1.0 - clampProgress(t), 3.0);
     }
 
     /**
-     * Evaluates an exponential ease-out curve for normalized progress {@code t}.
+     * Evaluates a cubic ease-in-out curve ({@code 4 * t^3} for {@code t < 0.5}, otherwise
+     * {@code 1 - (-2 * t + 2)^3 / 2}).
      *
-     * @param t progress, meant for 0 to 1; not clamped
-     * @return eased progress
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
      */
-    public static double easeOutExpo(double t) {
-        return t == 1.0 ? 1.0 : 1.0 - Math.pow(2.0, -10.0 * t);
+    public static double easeInOutCubic(double t) {
+        double progress = clampProgress(t);
+        return progress < 0.5 ? 4.0 * progress * progress * progress : 1.0 - Math.pow(-2.0 * progress + 2.0, 3.0) / 2.0;
     }
 
+    /**
+     * Evaluates an exponential ease-in curve ({@code 2^(10 * t - 10)}), returning exact
+     * {@code 0.0} when {@code t <= 0}.
+     *
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
+     */
+    public static double easeInExpo(double t) {
+        double progress = clampProgress(t);
+        return progress == 0.0 ? 0.0 : Math.pow(2.0, 10.0 * progress - 10.0);
+    }
+
+    /**
+     * Evaluates an exponential ease-out curve ({@code 1 - 2^(-10 * t)}), returning exact
+     * {@code 1.0} when {@code t >= 1}.
+     *
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
+     */
+    public static double easeOutExpo(double t) {
+        double progress = clampProgress(t);
+        return progress == 1.0 ? 1.0 : 1.0 - Math.pow(2.0, -10.0 * progress);
+    }
+
+    /**
+     * Evaluates an exponential ease-in-out curve: exact {@code 0.0} for {@code t <= 0} and exact
+     * {@code 1.0} for {@code t >= 1}; otherwise {@code 2^(20 * t - 10) / 2} for {@code t < 0.5}
+     * and {@code (2 - 2^(-20 * t + 10)) / 2} for {@code t >= 0.5}.
+     *
+     * @param t progress, clamped to 0 to 1
+     * @return eased progress, from 0 to 1
+     */
     public static double easeInOutExpo(double t) {
-        if (t == 0.0) return 0.0;
-        if (t == 1.0) return 1.0;
-        return t < 0.5 ? Math.pow(2.0, 20.0 * t - 10.0) / 2.0 : (2.0 - Math.pow(2.0, -20.0 * t + 10.0)) / 2.0;
+        double progress = clampProgress(t);
+        if (progress == 0.0) return 0.0;
+        if (progress == 1.0) return 1.0;
+        return progress < 0.5 ? Math.pow(2.0, 20.0 * progress - 10.0) / 2.0 : (2.0 - Math.pow(2.0, -20.0 * progress + 10.0)) / 2.0;
+    }
+
+    private static double clampProgress(double t) {
+        return clamp(t, 0.0, 1.0);
     }
 
     /**
