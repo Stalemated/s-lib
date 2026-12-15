@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.1.1
+
+### Additions
+
+- `Easing` has 13 curves for animations: linear, plus sine, quad, cubic, and expo, each as in, out and in-out. A config option of this type shows the curve names in English and Spanish without lang keys in your mod
+- All the functions were added to `MathUtils`
+- `@SharedEnumNames("<key>")` on an enum names its constants once for every option, with `<key>.<constant>` lang keys
+
+### Changes
+
+- `MathUtils.easeOutCubic` and `easeOutExpo` clamp `t` between 0 and 1, like the new curves and `Easing`
+
 ## 4.1.0
 
 ### Additions
@@ -14,11 +26,11 @@
 
 - Minecraft 1.21.2 and 1.21.3 now have their own jar
 - YACL is marked as incompatible under 3.8.0 on 1.21.x and under 3.9.4 on 26.x and later
-- Config files are stricter: ids, UUIDs, text colors and regexes need quotes, and `null`, unknown enum names and decimal colors are invalid values
+- Config files are stricter: ids, UUIDs, text colors, and regexes need quotes, and `null`, unknown enum names and decimal colors are invalid values
 - `modify` and `modifyOptions` are all or nothing: if the save fails, nothing is applied, sent, or reported to the change listeners
 - Option names that only differ in case, or that match another option's `@SerializedName` alias, fail when the config is built
 - A map of lists or maps needs `@Nest` to show in a config screen
-- `SLibTesting.assertScreenBuilds` also checks tooltips, descriptions and button text, so it may ask for new lang keys
+- `SLibTesting.assertScreenBuilds` also checks tooltips, descriptions, and button text, so it may ask for new lang keys
 - Invalid arguments to the API fail right away with the parameter name or the value
 
 ### Fixes

@@ -89,6 +89,7 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
 - Use `@Title` to add a section header above a field (`<prefix>.group.<key>`).
 - Use `@ItemDropdown` on `String` or `ResourceLocation`/`Identifier` fields (or collections of them) to get the item dropdown controller. `@ItemDropdown(allowTags = false)` suggests items only, without `#` tags.
 - Use `@SharedDescription` to point several options at one `<prefix>.description.<key>` tooltip.
+- An enum constant is named by `<prefix>.option.<option>.value.<constant>`. Put `@SharedEnumNames("<key>")` on the enum to name its constants once for every option with `<key>.<constant>`; an option's own key still wins. S-Lib's `Easing` enum ships its names in English and Spanish.
 - Use `@EnabledIf` to enable an option only while another option holds a value:
 
   ```java
