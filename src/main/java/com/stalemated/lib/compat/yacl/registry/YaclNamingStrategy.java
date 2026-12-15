@@ -117,9 +117,11 @@ public interface YaclNamingStrategy {
 
     /**
      * Returns the name of an enum constant: {@code <prefix>.option.<optionKey>.value.<constant>},
-     * with the constant in snake_case and {@code value.toString()} as fallback. The
-     * {@code .value.} part keeps a constant named {@code DESC} from sharing the {@code .desc} key
-     * of the option.
+     * with the constant in snake_case. If that key does not exist in the active language and the
+     * enum class is annotated with {@link SharedEnumNames}, it uses
+     * {@code <shared value>.<constant>} in snake_case instead; the option key always wins when
+     * present. Both keys fall back to {@code value.toString()}. The {@code .value.} part keeps a
+     * constant named {@code DESC} from sharing the {@code .desc} key of the option.
      *
      * @param prefix the screen translation prefix
      * @param optionKey the dot-separated option key
