@@ -84,12 +84,24 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
             graphics.renderFakeItem(this.currentItemIcon, this.getDimension().xLimit() - this.getXPadding() - this.getDecorationPadding() + 2, this.getDimension().y() + 2);
         }
     }
-    //?} else {
+    //?} elif <26.4 {
     /*@Override
     protected void extractValueText(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         this.inValueArea(() -> {
             this.valueTextX = this.getDimension().xLimit() - this.textRenderer.width(this.getValueText()) + this.renderOffset - this.getXPadding();
             super.extractValueText(graphics, mouseX, mouseY, delta);
+        });
+
+        if (!this.currentItemIcon.isEmpty()) {
+            graphics.fakeItem(this.currentItemIcon, this.getDimension().xLimit() - this.getXPadding() - this.getDecorationPadding() + 2, this.getDimension().y() + 2);
+        }
+    }
+    *///?} else {
+    /*@Override
+    protected void extractValueText(GuiGraphicsExtractor graphics) {
+        this.inValueArea(() -> {
+            this.valueTextX = this.getDimension().xLimit() - this.textRenderer.width(this.getValueText()) + this.renderOffset - this.getXPadding();
+            super.extractValueText(graphics);
         });
 
         if (!this.currentItemIcon.isEmpty()) {

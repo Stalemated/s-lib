@@ -2,6 +2,7 @@ package com.stalemated.lib.compat.yacl.internal;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.stalemated.lib.util.color.ColorUtils;
+import com.stalemated.lib.util.math.MathUtils;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.controller.ColorControllerBuilder;
 import dev.isxander.yacl3.api.utils.Dimension;
@@ -16,7 +17,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.util.Mth;
 
 //? if yacl: <3.9.0 {
 import net.minecraft.client.gui.GuiGraphics;
@@ -106,11 +106,17 @@ public class AdvancedColorController implements IStringController<String> {
             syncWithOption();
             super.render(graphics, mouseX, mouseY, delta);
         }
-        //?} else {
+        //?} elif <26.4 {
         /*@Override
         public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
             syncWithOption();
             super.extractRenderState(graphics, mouseX, mouseY, a);
+        }
+        *///?} else {
+        /*@Override
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
+            syncWithOption();
+            super.extractRenderState(graphics);
         }
         *///?}
 
@@ -226,7 +232,7 @@ public class AdvancedColorController implements IStringController<String> {
         }
 
         private void moveCaret(int position) {
-            caretPos = Mth.clamp(position, 0, inputField.length());
+            caretPos = MathUtils.clamp(position, 0, inputField.length());
             selectionLength = 0;
             checkRenderOffset();
         }

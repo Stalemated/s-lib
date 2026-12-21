@@ -72,11 +72,17 @@ final class YaclConfigScreen extends YACLScreen {
         super.render(graphics, mouseX, mouseY, partialTick);
         owner.renderOverlays(graphics, mouseX, mouseY, partialTick);
     }
-    //?} else {
+    //?} elif <26.4 {
     /*@Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         owner.renderOverlays(graphics, mouseX, mouseY, partialTick);
+    }
+    *///?} else {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        owner.renderOverlays(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
     }
     *///?}
 

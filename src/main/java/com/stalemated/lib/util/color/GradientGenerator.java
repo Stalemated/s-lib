@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
@@ -113,10 +114,15 @@ public final class GradientGenerator {
 
     private static MutableComponent applyGradient(Component text, GradientColorProvider colorProvider) {
         List<StyledCodePoint> codePoints = new ArrayList<>();
-        text.visit((style, segment) -> {
+        FormattedText.StyledContentConsumer<Void> collect = (style, segment) -> {
             segment.codePoints().forEach(codePoint -> codePoints.add(new StyledCodePoint(style, codePoint)));
             return Optional.empty();
-        }, Style.EMPTY);
+        };
+        //? if >=26.4 {
+        /*text.visitUnbounded(collect, Style.EMPTY);
+        *///?} else {
+        text.visit(collect, Style.EMPTY);
+        //?}
 
         MutableComponent gradientText = Component.empty();
         float maxIndex = Math.max(1.0f, codePoints.size() - 1.0f);

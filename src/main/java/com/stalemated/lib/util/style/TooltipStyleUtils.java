@@ -58,10 +58,15 @@ public final class TooltipStyleUtils {
      */
     public static MutableComponent preserveStyles(FormattedText visitable) {
         StyleAccumulator acc = new StyleAccumulator();
-        visitable.visit((style, string) -> {
+        FormattedText.StyledContentConsumer<Void> collect = (style, string) -> {
             acc.append(style, string);
             return Optional.empty();
-        }, Style.EMPTY);
+        };
+        //? if >=26.4 {
+        /*visitable.visitUnbounded(collect, Style.EMPTY);
+        *///?} else {
+        visitable.visit(collect, Style.EMPTY);
+        //?}
         return acc.build();
     }
 
