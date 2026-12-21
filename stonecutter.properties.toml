@@ -6,7 +6,7 @@ mod.version = "4.1.1"
 mod.environment = "both"
 
 deps.fabric_loader = "0.18.4"
-loomx.loom_version = "1.18-SNAPSHOT"
+loomx.loom_version = "1.19-SNAPSHOT"
 mod.neoforge_compat = "[20.4.70-beta,)"
 mod.yacl_min = "3.0.0"
 
