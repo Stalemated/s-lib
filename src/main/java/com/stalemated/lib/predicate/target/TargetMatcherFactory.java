@@ -54,6 +54,7 @@ public final class TargetMatcherFactory {
             case ALL -> new AllItemsStrategy();
             case NEGATED -> new NotStrategy(parseNegated(operand.trim()));
             case REGEX -> new RegexStrategy(operand);
+            case RARITY -> new RarityStrategy(operand);
             case NAMESPACE -> new NamespaceStrategy(operand);
             case TAG -> new TagStrategy(operand);
             case ITEM -> new ItemStrategy(operand);

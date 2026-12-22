@@ -31,6 +31,7 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
             TargetKind.ALL, ChatFormatting.AQUA,
             TargetKind.NEGATED, ChatFormatting.RED,
             TargetKind.REGEX, ChatFormatting.GREEN,
+            TargetKind.RARITY, ChatFormatting.LIGHT_PURPLE,
             TargetKind.NAMESPACE, ChatFormatting.YELLOW,
             TargetKind.TAG, ChatFormatting.GOLD
     ));

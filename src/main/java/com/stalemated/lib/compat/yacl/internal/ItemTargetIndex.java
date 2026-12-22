@@ -1,5 +1,6 @@
 package com.stalemated.lib.compat.yacl.internal;
 
+import com.stalemated.lib.predicate.target.internal.RarityNames;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
@@ -30,6 +31,7 @@ public final class ItemTargetIndex {
         if (includeTags) {
             targets.add("*");
             namespaces.forEach(namespace -> targets.add(namespace + ":*"));
+            RarityNames.all().forEach(rarity -> targets.add("rarity:" + rarity));
             ItemRegistryHelper.getTagNames().forEach(targets::add);
         }
         return new ItemTargetIndex(targets);
