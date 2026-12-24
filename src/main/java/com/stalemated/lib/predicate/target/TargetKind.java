@@ -19,6 +19,10 @@ public enum TargetKind {
      * stack's tags as {@code #ns:tag}.
      */
     REGEX(target -> target.startsWith("regex:"), target -> target.substring("regex:".length())),
+    /**
+     * Item rarity {@code rarity:<name>}, as the tooltip shows it, so enchanting raises it. The
+     * prefix and the name ignore case.
+     */
     RARITY(target -> target.regionMatches(true, 0, "rarity:", 0, "rarity:".length()), target -> target.substring("rarity:".length())),
     /** Namespace wildcard {@code <namespace>:*}; matches any item in that namespace. */
     NAMESPACE(target -> target.endsWith(":*"), target -> target.substring(0, target.length() - ":*".length())),

@@ -6,9 +6,9 @@ import java.util.Optional;
 /**
  * Creates {@link TargetMatcher}s from item target expressions.
  * <p>
- * Supports {@code *}, {@code !<expr>}, {@code regex:<pattern>}, {@code <namespace>:*},
- * {@code #<namespace>:<tag>}, exact item ids, and the empty string, which never matches.
- * {@code !} can be nested, for example {@code !!minecraft:stick}.
+ * Supports {@code *}, {@code !<expr>}, {@code regex:<pattern>}, {@code rarity:<name>},
+ * {@code <namespace>:*}, {@code #<namespace>:<tag>}, exact item ids, and the empty string, which
+ * never matches. {@code !} can be nested, for example {@code !!minecraft:stick}.
  */
 public final class TargetMatcherFactory {
 
@@ -20,7 +20,7 @@ public final class TargetMatcherFactory {
      * @param target the item target expression; it is trimmed, and {@code null} or empty gives
      *               a matcher that never matches
      * @return the matcher
-     * @throws IllegalArgumentException if the syntax, the regex, or the id is invalid
+     * @throws IllegalArgumentException if the syntax, the regex, the id or the rarity is invalid
      */
     public static TargetMatcher create(String target) {
         String trimmed = target == null ? "" : target.trim();

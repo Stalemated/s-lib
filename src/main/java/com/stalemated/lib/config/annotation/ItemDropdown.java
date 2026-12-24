@@ -20,13 +20,14 @@ import java.lang.annotation.Target;
 @Target(ElementType.FIELD)
 public @interface ItemDropdown {
     /**
-     * Whether the suggestions include item tags ({@code #namespace:tag}) and the wildcards
-     * {@code *} and {@code namespace:*}. With {@code false}, only items are suggested.
+     * Whether the suggestions include item tags ({@code #namespace:tag}), the wildcards {@code *}
+     * and {@code namespace:*}, and rarities ({@code rarity:<name>}). With {@code false}, only
+     * items are suggested.
      * <p>
      * Ignored for {@code ResourceLocation} fields, because an id cannot contain {@code '#'} or
      * {@code '*'}.
      *
-     * @return {@code true} to suggest tags and wildcards along with item ids
+     * @return {@code true} to suggest tags, wildcards and rarities along with item ids
      */
     boolean allowTags() default true;
 }

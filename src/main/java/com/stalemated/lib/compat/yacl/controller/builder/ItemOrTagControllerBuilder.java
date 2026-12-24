@@ -12,8 +12,8 @@ import java.util.Objects;
 /**
  * YACL {@link ControllerBuilder} for a text field with an item dropdown, the same one that
  * {@code @ItemDropdown} uses. It suggests item ids and, with tags allowed, item tags
- * ({@code #ns:tag}), {@code *} and {@code ns:*}. Any text is accepted, including
- * {@code regex:} patterns and {@code !} negations, and each kind gets its own color.
+ * ({@code #ns:tag}), {@code *}, {@code ns:*} and {@code rarity:<name>}. Any text is accepted,
+ * including {@code regex:} patterns and {@code !} negations, and each kind gets its own color.
  * Client only.
  * <p>
  * Press Enter or left-click a suggestion to pick it. Press Escape to close the list and keep
@@ -46,8 +46,8 @@ public final class ItemOrTagControllerBuilder implements ControllerBuilder<Strin
     }
 
     /**
-     * Sets whether the suggestions include item tags, {@code *} and {@code ns:*}. The default is
-     * {@code true}, as in {@code @ItemDropdown}.
+     * Sets whether the suggestions include item tags, {@code *}, {@code ns:*} and
+     * {@code rarity:<name>}. The default is {@code true}, as in {@code @ItemDropdown}.
      * <p>
      * It only changes the suggestions: the field accepts any text.
      *

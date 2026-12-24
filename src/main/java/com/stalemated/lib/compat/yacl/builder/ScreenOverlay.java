@@ -21,8 +21,8 @@ public interface ScreenOverlay {
      * Draws the overlay for this frame.
      *
      * @param graphics the graphics of the screen
-     * @param mouseX mouse x in GUI pixels
-     * @param mouseY mouse y in GUI pixels
+     * @param mouseX mouse x in GUI pixels, or {@code -1} while a YACL popup is open over the screen
+     * @param mouseY mouse y in GUI pixels, or {@code -1} while a YACL popup is open over the screen
      * @param partialTick fraction of the current tick, from 0 to 1
      */
     //? if <26.1 {
