@@ -160,7 +160,7 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
 ### Custom YACL Controllers
 Custom controllers for [YACL](https://github.com/isXander/YetAnotherConfigLib):
 - **Advanced Color Controller:** Supports hex codes (`#AARRGGBB` and `#RRGGBB`), Minecraft color names, and legacy formatting codes (`&a`, `&3`).
-- **Item or Tag Controller:** Autocomplete dropdown for matching exact items, tags (`#c:swords`), namespaces (`minecraft:*`), and regex patterns.
+- **Item or Tag Controller:** Autocomplete dropdown for matching exact items, tags (`#c:swords`), namespaces (`minecraft:*`), rarities (`rarity:epic`), and regex patterns.
 - **Simple Dropdowns:** Dropdown selectors for Enums and Strings.
 
 ### Conditional Mixins
@@ -203,7 +203,7 @@ SLibResourcePacks.registerClientPack(ResourceIds.of(MOD_ID, "resources"), Compon
 `files.assetsFolder(root)` serves a folder laid out like a resource pack (`root/assets/<namespace>/...`). Register the pack from your client initializer.
 
 ### General Utilities
-- **Target Matcher Engine:** Item matching via exact IDs, tags (`#c:swords`), namespaces (`minecraft:*`), every item (`*`), regex (`regex:.*_sword`), and negation (`!minecraft:stick`).
+- **Target Matcher Engine:** Item matching via exact IDs, tags (`#c:swords`), namespaces (`minecraft:*`), every item (`*`), regex (`regex:.*_sword`), rarity as the tooltip shows it (`rarity:epic`), and negation (`!minecraft:stick`).
 - **Platform Helpers:** Abstractions for loader-specific methods, both as a general utility (`PlatformHelper`) and for network-related features (`NetworkHelper`).
 - **Math and Color Utils:** Easing functions (lerp, ease-out, clamp), text gradient generators, color utilities, and more.
 - **Resource Ids:** `ResourceIds.of(namespace, path)` and `ResourceIds.parse(id)` create identifiers on every supported Minecraft version.
@@ -258,6 +258,7 @@ modCompileOnly("com.stalemated.lib:s-lib-fabric:<version>+<minecraft>")
 | 26.1 - 26.1.2    | Yes    |       | Yes      |
 | 26.2             | Yes    |       | Yes      |
 | 26.3             | Yes    |       | Yes      |
+| 26.4 - 26.4.1    | Yes    |       | Yes      |
 
 ---
 
@@ -267,5 +268,5 @@ modCompileOnly("com.stalemated.lib:s-lib-fabric:<version>+<minecraft>")
 - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
 
 #### Optional
-- [YACL](https://github.com/isXander/YetAnotherConfigLib): required only for the generated config screens. Minecraft 1.21 to 1.21.11 needs YACL 3.8.0 or newer, and Minecraft 26.1 and newer need YACL 3.9.4 or newer.
+- [YACL](https://github.com/isXander/YetAnotherConfigLib): required only for the generated config screens. Minecraft 1.21 to 1.21.11 needs YACL 3.8.0 or newer, Minecraft 26.1 to 26.3 need YACL 3.9.4 or newer, and Minecraft 26.4 and newer need YACL 3.9.12 or newer.
 - [Mod Menu](https://github.com/TerraformersMC/ModMenu) (Fabric): shows the config button.

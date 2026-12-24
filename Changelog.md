@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.1.2
+
+### Additions
+
+- Added support for Minecraft 26.4 and 26.4.1 on Fabric and NeoForge
+  - Config screens there need YACL 3.9.12+
+- `rarity:<name>` item targets pick items by their rarity:
+  - `rarity:epic` matches epic rarity items
+  - `!rarity:common` matches every rarity except common
+
+### Changes
+
+- An item target that starts with `rarity:` is now a rarity, so an item from a mod with the `rarity` namespace can no longer be picked by its id. `regex:rarity:<item>` still picks it
+
 ## 4.1.1
 
 ### Additions

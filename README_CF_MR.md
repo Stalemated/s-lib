@@ -5,7 +5,7 @@ S-Lib is a utility and config library. My other mods use it for their configs an
 ## Dependencies
 
 - Fabric only: [Fabric API](https://modrinth.com/mod/fabric-api)
-- **Optional:** [YACL](https://modrinth.com/mod/yacl) for the in-game config screens. Without YACL everything still works, you will need to edit the config files manually. Minecraft 1.21 to 1.21.11 needs YACL 3.8.0 or newer, and Minecraft 26.1 and newer need YACL 3.9.4 or newer.
+- **Optional:** [YACL](https://modrinth.com/mod/yacl) for the in-game config screens. Without YACL everything still works, you will need to edit the config files manually. Minecraft 1.21 to 1.21.11 needs YACL 3.8.0 or newer, Minecraft 26.1 to 26.3 need YACL 3.9.4 or newer, and Minecraft 26.4 and newer need YACL 3.9.12 or newer.
 - **Optional, Fabric only:** [Mod Menu](https://modrinth.com/mod/modmenu)
 
 ## Versions
@@ -25,6 +25,7 @@ S-Lib is a utility and config library. My other mods use it for their configs an
 | 26.1 - 26.1.2    | Yes    |       | Yes          |
 | 26.2             | Yes    |       | Yes          |
 | 26.3             | Yes    |       | Yes          |
+| 26.4 - 26.4.1    | Yes    |       | Yes          |
 
 ## For players
 
@@ -40,6 +41,6 @@ In multiplayer, server-managed settings are automagically sent to you when you j
   - `@Sync` decides whether an option is kept locally or synced to the server
 - Configs can be registered with a one-liner, and an entire YACL screen can easily be built with a few more lines
 - YACL controllers for colors, enum and items/tags dropdowns.
-- An item matcher (ids, tags, regex, `!` to exclude) and some smaller helpers
+- An item matcher (ids, tags, rarities, regex, `!` to exclude) and some smaller helpers
 
 See the [GitHub README](https://github.com/Stalemated/s-lib) for the full documentation, and the [S-Lib Test Mod](https://github.com/Stalemated/s-lib_test_mod) for real code examples.
