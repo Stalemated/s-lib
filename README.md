@@ -206,6 +206,7 @@ SLibResourcePacks.registerClientPack(ResourceIds.of(MOD_ID, "resources"), Compon
 - **Target Matcher Engine:** Item matching via exact IDs, tags (`#c:swords`), namespaces (`minecraft:*`), every item (`*`), regex (`regex:.*_sword`), rarity as the tooltip shows it (`rarity:epic`), and negation (`!minecraft:stick`).
 - **Platform Helpers:** Abstractions for loader-specific methods, both as a general utility (`PlatformHelper`) and for network-related features (`NetworkHelper`).
 - **Math and Color Utils:** Easing functions (lerp, ease-out, clamp), text gradient generators, color utilities, and more.
+- **Item Icons:** `ItemIcons.canDraw(stack)` tells if an item can be drawn now. Some AzureLib and GeckoLib items crash the game when they are drawn from the main menu.
 - **Resource Ids:** `ResourceIds.of(namespace, path)` and `ResourceIds.parse(id)` create identifiers on every supported Minecraft version.
 
 ---

@@ -17,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import com.stalemated.lib.client.ItemIcons;
 import com.stalemated.lib.predicate.target.TargetKind;
 
 import java.util.EnumMap;
@@ -61,7 +62,8 @@ class ItemOrTagControllerElement extends AbstractDropdownControllerElement<Strin
 
     private static ItemStack iconFor(String target) {
         if (isSpecialTarget(target)) return ItemStack.EMPTY;
-        return ItemRegistryHelper.getIcon(ItemRegistryHelper.getItem(target));
+        ItemStack icon = ItemRegistryHelper.getIcon(ItemRegistryHelper.getItem(target));
+        return ItemIcons.canDraw(icon) ? icon : ItemStack.EMPTY;
     }
 
     private ItemStack cachedIconFor(String target) {

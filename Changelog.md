@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.2.0
+
+### Additions
+
+- `ItemIcons.canDraw(stack)` verifies if an item model can be drawn
+  - On Minecraft 1.21.3 and older it is `false` for items drawn by AzureLib or GeckoLib while no world is loaded, because drawing them crashes the game
+
+### Fixes
+
+- The item dropdown crashing the game when a config screen opened from the main menu showed an item drawn by AzureLib or GeckoLib
+
 ## 4.1.2
 
 ### Additions
