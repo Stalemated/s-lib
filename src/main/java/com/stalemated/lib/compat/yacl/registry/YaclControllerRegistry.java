@@ -7,6 +7,7 @@ import com.stalemated.lib.compat.yacl.internal.IdController;
 import com.stalemated.lib.compat.yacl.internal.ItemOrTagController;
 import com.stalemated.lib.compat.yacl.internal.ItemTargetIndex;
 import com.stalemated.lib.compat.yacl.internal.NumberText;
+import com.stalemated.lib.compat.yacl.internal.TranslationKeys;
 import com.stalemated.lib.compat.yacl.internal.TypeLens;
 import com.stalemated.lib.config.OptionInfo;
 import com.stalemated.lib.config.annotation.Format;

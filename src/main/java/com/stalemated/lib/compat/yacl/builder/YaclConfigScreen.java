@@ -37,7 +37,7 @@ final class YaclConfigScreen extends YACLScreen {
         if (screen instanceof YaclConfigScreen configScreen) {
             return configScreen;
         }
-        throw new IllegalStateException("Adding or removing nested entries needs the screen from YaclScreenBuilder.generateScreen(), got " + screen.getClass().getName());
+        throw new IllegalStateException("Adding, opening or removing nested entries needs the screen from YaclScreenBuilder.generateScreen(), got " + screen.getClass().getName());
     }
 
     @Override
@@ -208,9 +208,21 @@ final class YaclConfigScreen extends YACLScreen {
         show(owner.rebuild(build, change), view);
     }
 
-    @SuppressWarnings("ConstantConditions")
     private void show(YaclScreenBuilder.ScreenBuild rebuilt, YaclScreenView view) {
-        Screen next = new YaclConfigScreen(owner, rebuilt, parent, view);
+        switchTo(new YaclConfigScreen(owner, rebuilt, parent, view));
+    }
+
+    void open(Screen next) {
+        openingView = YaclScreenView.of(this);
+        switchTo(next);
+    }
+
+    void returnToParent() {
+        switchTo(parent);
+    }
+
+    @SuppressWarnings("ConstantConditions")
+    void switchTo(Screen next) {
         //? if <26.2 {
         minecraft.setScreen(next);
         //?} else {

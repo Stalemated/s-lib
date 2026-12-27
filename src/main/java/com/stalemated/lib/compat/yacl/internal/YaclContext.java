@@ -99,6 +99,15 @@ public record YaclContext<T>(
                 : namingStrategy.optionDescription(translationPrefix, optionKey);
     }
 
+    public Object newEntry(String neededBy, OptionInfo container, Class<?> entryType) {
+        Object entry = controllerRegistry.resolveInitialValue(entryType);
+        if (entry == null) {
+            throw new UnsupportedOperationException(neededBy + " needs a no-args constructor or an initial supplier for "
+                    + entryType.getName() + " on config option: " + container.getKey());
+        }
+        return entry;
+    }
+
     public OptionAssembler assembler() {
         return new OptionAssembler(session, synchronizer, controllerRegistry);
     }

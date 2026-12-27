@@ -373,6 +373,22 @@ public class YaclCategoryBuilder<T> {
         return this;
     }
 
+    public <E> YaclCategoryBuilder<T> nestedListScreens(String listKey, String entryKey, EntryScreens<E> screens) {
+        Objects.requireNonNull(screens, "screens cannot be null");
+        OptionInfo info = requireOptionInfo(listKey);
+        EntryList<T, E> entries = new EntryList<>(context, info, entryKey, screens);
+        if (info.hasTitle()) {
+            label(info.getTitle());
+        }
+        YaclOptionMetadata meta = context.resolveMetadata(info);
+        groups.add(OptionGroup.createBuilder()
+                .name(meta.name())
+                .description(meta.description())
+                .options(entries.buttons())
+                .build());
+        return this;
+    }
+
     /**
      * Adds one text {@link ListOption} per map key, each editing the list that {@code binding}
      * reads from the POJO of that key. Keys from {@code binding.keys()} come first, then the keys
@@ -508,12 +524,7 @@ public class YaclCategoryBuilder<T> {
     }
 
     private Object newEntry(OptionInfo container, Class<?> entryType) {
-        Object entry = context.controllerRegistry().resolveInitialValue(entryType);
-        if (entry == null) {
-            throw new UnsupportedOperationException("Add Entry needs a no-args constructor or an initial supplier for "
-                    + entryType.getName() + " on config option: " + container.getKey());
-        }
-        return entry;
+        return context.newEntry("Add Entry", container, entryType);
     }
 
     private Object defaultEntryOr(Object fromDefaults, OptionInfo container, Class<?> entryType) {

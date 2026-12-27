@@ -4,7 +4,7 @@ import com.stalemated.lib.config.annotation.SharedEnumNames;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
-import static com.stalemated.lib.compat.yacl.registry.TranslationKeys.normalize;
+import static com.stalemated.lib.compat.yacl.internal.TranslationKeys.normalize;
 
 /**
  * Makes the names and descriptions shown on a YACL screen. Override only the methods you need;

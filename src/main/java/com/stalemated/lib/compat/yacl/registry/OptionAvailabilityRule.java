@@ -1,5 +1,6 @@
 package com.stalemated.lib.compat.yacl.registry;
 
+import com.stalemated.lib.compat.yacl.internal.TranslationKeys;
 import com.stalemated.lib.config.ConfigManager;
 import com.stalemated.lib.config.SyncedConfigManager;
 import com.stalemated.lib.config.OptionInfo;
