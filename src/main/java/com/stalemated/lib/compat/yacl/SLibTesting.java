@@ -2,12 +2,12 @@ package com.stalemated.lib.compat.yacl;
 
 import com.google.gson.JsonParser;
 import com.stalemated.lib.compat.yacl.builder.YaclScreenBuilder;
+import com.stalemated.lib.compat.yacl.internal.OpensEntryScreen;
 import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.LabelOption;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionGroup;
-import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.gui.controllers.ActionController;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -53,7 +53,7 @@ public final class SLibTesting {
         Objects.requireNonNull(screen, "screen cannot be null");
         Objects.requireNonNull(langFile, "langFile cannot be null");
 
-        Set<String> required = requiredKeys(screen.buildLib());
+        Set<String> required = requiredKeys(screen);
         Set<String> missing = new TreeSet<>(required);
         missing.removeAll(keysIn(Files.readString(langFile, StandardCharsets.UTF_8)));
         missing.removeAll(sLibKeys());
@@ -75,9 +75,9 @@ public final class SLibTesting {
         return JsonParser.parseString(langJson).getAsJsonObject().keySet();
     }
 
-    private static Set<String> requiredKeys(YetAnotherConfigLib lib) {
+    private static Set<String> requiredKeys(YaclScreenBuilder screen) {
         Set<String> keys = new HashSet<>();
-        for (ConfigCategory category : lib.categories()) {
+        for (ConfigCategory category : screen.buildLib().categories()) {
             collectKeys(category.name(), keys);
             collectKeys(category.tooltip(), keys);
             for (OptionGroup group : category.groups()) {
@@ -93,11 +93,17 @@ public final class SLibTesting {
                     }
                     if (option instanceof ButtonOption button) {
                         collectButtonText(button, keys);
+                        if (button.action() instanceof OpensEntryScreen entry) collectEntryKeys(entry, keys);
                     }
                 }
             }
         }
         return keys;
+    }
+
+    private static void collectEntryKeys(OpensEntryScreen entry, Set<String> keys) {
+        entry.textsInList().forEach(text -> collectKeys(text, keys));
+        entry.screenFor(null).ifPresent(entryScreen -> keys.addAll(requiredKeys(entryScreen)));
     }
 
     private static void collectButtonText(ButtonOption button, Set<String> keys) {

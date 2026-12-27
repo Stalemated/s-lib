@@ -70,12 +70,12 @@ final class EntryList<T, E> {
     private ButtonOption createButton() {
         Component name = context.namingStrategy().optionName(entryPrefix, NEW_ENTRY);
         Component description = context.namingStrategy().optionDescription(entryPrefix, NEW_ENTRY);
-        return button(name, description, Component.empty(), new EntryScreenOpener(this::newEntryScreen));
+        return button(name, description, Component.empty(), new EntryScreenOpener(this::newEntryScreen, () -> textsOf(newEntry())));
     }
 
     private ButtonOption openButton(ListElementLink<T, E> entry) {
         return button(nameOf(entry.element()), Component.translatable(OPEN_DESC), screens.summaryOf(entry.element()),
-                new EntryScreenOpener(parent -> savedEntryScreen(parent, entry)));
+                new EntryScreenOpener(parent -> savedEntryScreen(parent, entry), () -> textsOf(entry.element())));
     }
 
     private ButtonOption deleteButton(ListElementLink<T, E> entry) {
@@ -92,6 +92,10 @@ final class EntryList<T, E> {
                 .text(text)
                 .action(action)
                 .build();
+    }
+
+    private List<Component> textsOf(E entry) {
+        return List.of(nameOf(entry), screens.summaryOf(entry));
     }
 
     private Component nameOf(E entry) {
