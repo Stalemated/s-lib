@@ -41,6 +41,9 @@ public final class SLibTesting {
      * descriptions of groups and options, the text of labels, and the text of {@code ButtonOption}
      * controls. YACL's default button text ({@code yacl.control.action.execute}) and keys that
      * carry a fallback (like enum value names and default empty descriptions) are not checked.
+     * It also builds the entry screens of {@code nestedListScreens} (one for a new element and
+     * one for each saved entry, recursively for nested entry screens) and checks each entry's
+     * name and summary.
      *
      * @param screen the builder to test, with registered or in-memory managers
      * @param langFile path of the mod's {@code en_us.json}, which must be a JSON object

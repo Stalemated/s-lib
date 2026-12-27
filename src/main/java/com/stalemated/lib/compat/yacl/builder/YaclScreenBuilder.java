@@ -260,7 +260,8 @@ public class YaclScreenBuilder {
     /**
      * Builds the tabs and returns the YACL object, without a screen. It is mostly for tests, like
      * {@code SLibTesting}. A screen made with {@code lib.generateScreen(parent)} doesn't rebuild
-     * itself, and its Add Entry and Remove Entry buttons throw an {@code IllegalStateException}.
+     * itself, and the buttons of {@code nestedList}, {@code nestedMap}, and
+     * {@code nestedListScreens} throw an {@code IllegalStateException}.
      * <p>
      * Errors from the tab contents, like an unknown option key, are thrown here.
      *

@@ -11,7 +11,8 @@ import java.lang.annotation.Target;
  * saved.
  * <p>
  * The toggle is a boolean or enum option. If it has its own {@code @EnabledIf}, the whole chain
- * must match. It works on options, lists and {@code mapPairsOption}, not on the entries of
+ * must match. It works on options, lists, {@code mapPairsOption}, and the entry screens of
+ * {@code nestedListScreens} (with keys relative to the element), not on the inline entries of
  * {@code nestedList}, {@code nestedMap} or {@code nestedMapLists}. Each {@code listElement} takes
  * its own toggle and values instead. A misspelled key, a value the toggle cannot hold, or a cycle
  * fails when the screen is built.

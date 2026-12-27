@@ -24,8 +24,10 @@ public interface OptionAvailabilityRule {
      * With a reason, the option is locked and the reason is added under its description. The
      * screen asks again every time it is built or rebuilt.
      *
-     * @param option the option to check; for list elements, POJO fields and the entry buttons, the list or map option that holds them
-     * @param manager the manager the screen edits
+     * @param option the option to check; for list elements, POJO fields, entry buttons, and
+     *               entry screens, the list or map option that holds them
+     * @param manager the manager the screen edits; on an entry screen, the owning config
+     *                manager rather than the in-memory element manager
      * @return the reason, or {@link Optional#empty()} if the option can be edited
      */
     Optional<Component> unavailableReason(OptionInfo option, ConfigManager<?> manager);

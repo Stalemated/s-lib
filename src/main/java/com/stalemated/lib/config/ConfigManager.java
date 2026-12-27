@@ -131,10 +131,11 @@ public interface ConfigManager<T> {
      * {@code gsonCustomizer}.
      * <p>
      * The element is found by identity in the list of {@link #get()}. Saving the returned
-     * manager copies the element and writes it back at the same index with
+     * manager copies the element, locates it in the list, and updates it with
      * {@link #modify(Consumer)} on this config, so code that reacts to the save goes in
-     * {@link #onChange(Consumer)} of this config. If the list gets shorter than that index, the
-     * save fails with an {@code IllegalStateException}.
+     * {@link #onChange(Consumer)} of this config. A moved element is saved at its new position,
+     * and if another edit changed it in the meantime the last save wins. If the element was
+     * deleted or can no longer be located, the save fails with an {@code IllegalStateException}.
      *
      * @param list returns the live, mutable list of a config instance
      * @param element an element taken from {@link #get()} after the last save
@@ -156,8 +157,9 @@ public interface ConfigManager<T> {
      * <p>
      * The first save adds the element at the end of the list; if the config rejects that save
      * (for example, on an unmodded server), the next save tries to add the element again. Once
-     * added, later saves replace that same element. If the list gets shorter than its index, the
-     * save fails with an {@code IllegalStateException}.
+     * added, later saves locate and update that same element (a moved element is saved at its new
+     * position, and if another edit changed it in the meantime the last save wins); if it was
+     * deleted or can no longer be located, the save fails with an {@code IllegalStateException}.
      *
      * @param list returns the live, mutable list of a config instance
      * @param defaults returns a new default element on every call

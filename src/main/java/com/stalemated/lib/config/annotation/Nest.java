@@ -15,7 +15,9 @@ import java.lang.annotation.Target;
  * any visibility) so S-Lib can read its fields individually and clamp its ranged fields. Two
  * fields in such a POJO cannot share the same file key (by differing only in case or matching
  * another field's {@code @SerializedName} alias), and keys in the file must match the exact
- * field casing (different casing is treated as an unknown key).
+ * field casing (different casing is treated as an unknown key). Inside a collection or map of
+ * POJOs, a {@code null} field takes its default value (unless that default is {@code null}) and
+ * a {@code null} element is discarded, both in the file and over the network.
  * <p>
  * A {@code null} nested object is created with its no-argument constructor. A {@link Sync} on
  * the class of the field applies to its options, unless the field has its own. A

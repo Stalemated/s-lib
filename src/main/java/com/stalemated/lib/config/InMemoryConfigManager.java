@@ -102,6 +102,16 @@ public final class InMemoryConfigManager<T> implements ConfigManager<T> {
         return ofListElement(ListElementLink.toNew(owner, list), newElement(owner, defaults), defaults);
     }
 
+    /**
+     * Used by S-Lib's config screens and by {@link ConfigManager#editListElement} and
+     * {@link ConfigManager#addListElement}.
+     *
+     * @param link link to the owning config list and element slot
+     * @param initial initial element values to copy into the working instance
+     * @param defaults supplier of fresh default element instances
+     * @param <E> the element type
+     * @return an in-memory manager linked to the list element
+     */
     @ApiStatus.Internal
     public static <E> InMemoryConfigManager<E> ofListElement(ListElementLink<?, E> link, E initial, Supplier<E> defaults) {
         ConfigManager<?> owner = link.owner();
@@ -112,6 +122,11 @@ public final class InMemoryConfigManager<T> implements ConfigManager<T> {
         return elementManager;
     }
 
+    /**
+     * Used by S-Lib's config screens.
+     *
+     * @return the owning config manager if this manager edits a list element, or empty otherwise
+     */
     @ApiStatus.Internal
     public Optional<ConfigManager<?>> listOwner() {
         return Optional.ofNullable(listOwner);

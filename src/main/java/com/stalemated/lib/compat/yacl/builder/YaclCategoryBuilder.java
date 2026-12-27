@@ -336,7 +336,8 @@ public class YaclCategoryBuilder<T> {
      * defaults take their field defaults from a fresh entry instance.
      * <p>
      * The Add Entry and Remove Entry buttons need the screen from
-     * {@link YaclScreenBuilder#generateScreen()}.
+     * {@link YaclScreenBuilder#generateScreen()}. Do not use {@code nestedList} and
+     * {@link #nestedListScreens(String, String, EntryScreens)} on the same list in one screen.
      *
      * @param listKey key of a {@code List} option
      * @return this builder
@@ -373,6 +374,37 @@ public class YaclCategoryBuilder<T> {
         return this;
     }
 
+    /**
+     * Adds a group named after the list option, with a button to create a new element and one
+     * button per saved element in list order. Each button opens that element in its own entry
+     * screen. If the list has a {@code @Title}, a header goes first. A new element is appended to
+     * the list on its first Save; a saved element's screen ends with a Delete Entry button that
+     * asks for confirmation and deletes immediately.
+     * <p>
+     * Translation keys use {@code entryKey} normalized to snake_case:
+     * {@code <prefix>.<entryKey>.option.new} for the create button,
+     * {@code <prefix>.category.<entryKey>} for the element tab and title, and
+     * {@code <prefix>.<entryKey>.option.*} / {@code <prefix>.<entryKey>.group.*} for its
+     * contents.
+     * <p>
+     * Buttons reflect the saved list rather than pending draft edits, and the screen Reset button
+     * does not touch them. Each entry screen inherits the naming strategy, controller registry,
+     * and availability rule, and does not have {@code livePreview} or {@code onRender}. Needs
+     * {@link YaclScreenBuilder#generateScreen()}. Do not use with {@link #nestedList(String)} on
+     * the same list in one screen.
+     *
+     * @param listKey key of a {@code @Nest} {@code List} of POJOs
+     * @param entryKey translation key segment for the entry screens
+     * @param screens describes the name, summary, and contents of each element
+     * @param <E> the list element type
+     * @return this builder
+     * @throws NullPointerException if {@code screens} is {@code null}
+     * @throws IllegalArgumentException if no option has {@code listKey}, the field is not a
+     *                                  {@code List} or its value is {@code null}, the element type
+     *                                  does not match {@code screens}, or {@code entryKey} is blank
+     * @throws UnsupportedOperationException if the element type has no no-args constructor or
+     *                                       initial supplier
+     */
     public <E> YaclCategoryBuilder<T> nestedListScreens(String listKey, String entryKey, EntryScreens<E> screens) {
         Objects.requireNonNull(screens, "screens cannot be null");
         OptionInfo info = requireOptionInfo(listKey);
