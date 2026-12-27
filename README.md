@@ -58,6 +58,7 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
 - Newly added fields are automatically populated with defaults, obsolete keys are removed, and values are clamped to the ranges set with `@RangeInt`, `@RangeLong`, `@RangeFloat` and `@RangeDouble`. Each range annotation also takes a `step` used by YACL sliders, and on a `@Nest` list or map it clamps the contents.
 - Insert comments using the `@Comment` annotation on top of fields, directly in your config class.
   - Backups are automatically created if file corruption or invalid syntax is detected, preserving the broken config if you accidentally make a mistake.
+- `null` is only accepted for a field whose default is `null`. Any other field goes back to its default, also inside the entries of a `@Nest` list or map, and a `null` entry of a `@Nest` list or map of POJOs is removed.
 - Use the `@Nest` annotation to allow usage of nested classes for more complex config structures.
 - Use the `@Ignore` annotation to ignore a field entirely.
 - Rename a key without losing saved values: `@SerializedName(value = "new_name", alternate = {"old_name"})` reads the old key and writes the new one. If both keys are in the file, the new one wins, also inside the entries of a `@Nest` list or map.
@@ -79,8 +80,23 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
 
 ### Config Screens (YACL)
 
-- `YaclScreenBuilder` builds a whole screen from your config classes. `autoGenerate()` adds every option, and `group`, `nested`, `nestedList`, `nestedMap`, `listOption` and `mapPairsOption` lay them out by hand. Edits stay in a draft until the player saves, and then each config is saved once.
+- `YaclScreenBuilder` builds a whole screen from your config classes. `autoGenerate()` adds every option, and `group`, `nested`, `nestedList`, `nestedListScreens`, `nestedMap`, `listOption` and `mapPairsOption` lay them out by hand. Edits stay in a draft until the player saves, and then each config is saved once.
 - `nestedList` and `nestedMap` sections have an Add Entry button, and every entry has a Remove Entry button. A map section also has a New Entry Key field for the key of the new entry.
+- `nestedListScreens` shows a `@Nest` list of POJOs as one button per entry, and each button opens the entry in its own screen:
+
+  ```java
+  .category(CONFIG, "rules", tab -> tab.nestedListScreens("itemRules", "item_rule",
+          EntryScreens.of(ItemRule.class, rule -> Component.literal(rule.name))
+                  .withSummary(rule -> Component.literal(String.join(", ", rule.targets)))
+                  .withContents(entry -> entry.group("look", group -> group.include("name", "color")).listOption("targets"))))
+  ```
+
+  - `of` takes the button name, and `withSummary` the text on the right of the button. Without `withContents` the entry screen uses `autoGenerate()`.
+  - The first button creates an entry, which joins the end of the list on its first Save. A saved entry has a Delete Entry button that asks first and then deletes it right away.
+  - The second argument names the lang keys: `<prefix>.item_rule.option.new` for the create button, `<prefix>.category.item_rule` for the tab of the entry screen, and `<prefix>.item_rule.option.*` and `<prefix>.item_rule.group.*` for its contents.
+  - Option keys inside `withContents` are relative to the entry, and so are the toggles of `@EnabledIf`.
+  - The entry screen uses the naming strategy, controllers, and permissions of the screen that opens it, and it can have a `nestedListScreens` of its own.
+  - Don't show the same list with `nestedList` and `nestedListScreens` in one screen. `nestedList` edits wait for the Save of that screen, while entry screens save on their own, so the last save wins.
 - An open screen reloads when the server changes its values or the player's permission, or when another player saves them on a LAN world. It also reloads after Save, Undo, Add Entry, and Remove Entry.
 - ID fields (`ResourceLocation`/`Identifier` without `@ItemDropdown`) only accept text that is a valid id, so a space or a capital letter never goes in. An empty id is removed when the config is saved.
 - `Pattern` options are edited as text, with their flags written inline, like `(?i)minecraft:.*`. `LITERAL` and `CANON_EQ` can't be written that way, so a `Pattern` that uses them shows grayed out, with a note to edit it in the config file. 
@@ -106,7 +122,7 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
 
   - The toggle is a boolean or enum option, named by its full key (`category.field` inside a `@Nest`).
   - The option follows the value shown on the screen before it is saved.
-  - It works on options, lists and `mapPairsOption`, not on the entries of `nestedList`, `nestedMap` or `nestedMapLists`.
+  - It works on options, lists and `mapPairsOption`, also in the entry screens of `nestedListScreens`, but not on the entries of `nestedList`, `nestedMap` or `nestedMapLists`.
   - `listElement` takes its own toggle and values: `.listElement("colors", 1, "secondaryColor", white, "style", "STATIC_GRADIENT", "SLIDE_GRADIENT")`.
   - A misspelled key, a value the toggle cannot hold, or a cycle fails when the screen is built.
 - Sliders show as many decimals as their `step`. `@Format("%.0f%%")` replaces the slider text. It needs a range annotation on the same field, and anywhere else the config fails when it is created.
@@ -121,6 +137,8 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
   ```
 
   The returned manager works with `category(...)` and `livePreview(...)`, and saving it writes the element into `CONFIG`. Take `entry` from `CONFIG.get()` after the last save, because an element that is no longer in the list is rejected. Code that must react to the save goes in `CONFIG.onChange(...)`.
+  - If the list changes while the element is open, the save looks for it. A moved element is saved in its new place, and if another player edited the same element, the last save wins.
+  - If the element was removed, the save throws an `IllegalStateException`. A config screen logs it and keeps the edits pending.
 - `livePreview(manager, preview, onUpdate)` keeps `preview` up to date with the unsaved edits, and `onRender((graphics, mouseX, mouseY, partialTick) -> ...)` draws on top of the screen every frame, after YACL, until the screen closes:
 
   ```java
@@ -132,7 +150,7 @@ SLibConfigScreens.register(MOD_ID, () -> MyConfigScreen::create);
 
   From 26.1 on, `graphics` is a `GuiGraphicsExtractor` instead of a `GuiGraphics`.
 - `nestedMapLists(mapKey, NestListBinding.of(getter, setter))` shows one list per map entry. `withKeys(keys, newEntry)` adds keys that are not in the map yet (every registry entry, for example), `withEntryNames(key -> name)` names each list, and `withDescription(component)` sets their tooltip.
-- `SLibTesting.assertScreenBuilds(builder, langFile)` builds a screen in a JUnit test and fails with the list of keys missing from your lang file:
+- `SLibTesting.assertScreenBuilds(builder, langFile)` builds a screen in a JUnit test, along with the entry screens of `nestedListScreens`, and fails with the list of keys missing from your lang file:
 
   ```java
   @Test

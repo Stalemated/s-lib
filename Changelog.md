@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.3.0
+
+### Additions
+
+- `YaclCategoryBuilder.nestedListScreens` shows a `@Nest` list as one button per entry, and each entry opens in its own config screen
+  - `EntryScreens` sets the name, the summary, and the contents of each entry
+  - Entries are created and deleted from there, and deleting asks for confirmation
+  - `@EnabledIf` works inside the entry screens
+- `SLibTesting.assertScreenBuilds` also checks the entry screens of `nestedListScreens`
+
+### Changes
+
+- `null` in a `@Nest` list or map of POJOs is an invalid value, in the config file and in synced configs
+  - A field goes back to its default, and a `null` entry is removed. A field whose default is `null` still accepts it
+
+### Fixes
+
+- Saving an element from `editListElement` or `addListElement` overwriting another one when the list changed in the meantime
+- The game crashing on Save when the list no longer had that element
+
 ## 4.2.0
 
 ### Additions
