@@ -7,10 +7,12 @@ import com.stalemated.lib.compat.yacl.registry.OptionAvailabilityRule;
 import com.stalemated.lib.compat.yacl.registry.YaclControllerRegistry;
 import com.stalemated.lib.compat.yacl.registry.YaclNamingStrategy;
 import com.stalemated.lib.config.ConfigManager;
+import com.stalemated.lib.config.InMemoryConfigManager;
 import com.stalemated.lib.config.Subscription;
 import com.stalemated.lib.config.SyncedConfigManager;
 import com.stalemated.lib.config.internal.ConfigSession;
 import com.stalemated.lib.config.internal.InvalidConfigValueException;
+import com.stalemated.lib.config.internal.ListElementLostException;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
@@ -59,6 +61,7 @@ public class YaclScreenBuilder {
     private YaclControllerRegistry controllerRegistry = YaclControllerRegistry.createDefault();
     private OptionAvailabilityRule availabilityRule = OptionAvailabilityRule.DEFAULT;
     private final List<ScreenOverlay> overlays = new ArrayList<>();
+    private ConfigManager<?> permissionSource;
 
     @FunctionalInterface
     private interface PendingCategory {
@@ -218,6 +221,19 @@ public class YaclScreenBuilder {
         return this;
     }
 
+    YaclScreenBuilder followPermissionsOf(ConfigManager<?> listOwner) {
+        this.permissionSource = rootOf(listOwner);
+        return this;
+    }
+
+    private static ConfigManager<?> rootOf(ConfigManager<?> manager) {
+        ConfigManager<?> root = manager;
+        while (root instanceof InMemoryConfigManager<?> element && element.listOwner().isPresent()) {
+            root = element.listOwner().get();
+        }
+        return root;
+    }
+
     record ScreenBuild(YetAnotherConfigLib lib, Collection<YaclBindingSynchronizer> synchronizers, Map<SyncedConfigManager<?>, Boolean> overridePermissions, EntryContainers entryContainers) {}
 
     @SuppressWarnings("unchecked")
@@ -312,7 +328,7 @@ public class YaclScreenBuilder {
     }
 
     private Stream<SyncedConfigManager<?>> syncedManagers() {
-        return sessions.keySet().stream()
+        return Stream.concat(sessions.keySet().stream(), Stream.ofNullable(permissionSource))
                 .filter(SyncedConfigManager.class::isInstance)
                 .map(manager -> (SyncedConfigManager<?>) manager);
     }
@@ -337,7 +353,7 @@ public class YaclScreenBuilder {
         for (ConfigSession<?> session : sessions.values()) {
             try {
                 session.commit();
-            } catch (UncheckedIOException | InvalidConfigValueException e) {
+            } catch (UncheckedIOException | InvalidConfigValueException | ListElementLostException e) {
                 LOGGER.error("Kept the screen changes of '{}' pending because they could not be saved: {}", session.getManager().getName(), e.getMessage());
             }
         }

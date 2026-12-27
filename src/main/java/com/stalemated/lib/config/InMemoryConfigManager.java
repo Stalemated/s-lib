@@ -1,9 +1,11 @@
 package com.stalemated.lib.config;
 
 import com.google.gson.Gson;
+import com.stalemated.lib.config.internal.ListElementLink;
 import com.stalemated.lib.config.internal.SLibGsonDefaults;
 import com.stalemated.lib.config.io.ConfigLoadFailure;
 import com.stalemated.lib.config.io.ConfigProvider;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.Map;
@@ -25,7 +27,10 @@ import java.util.function.Supplier;
  */
 public final class InMemoryConfigManager<T> implements ConfigManager<T> {
 
+    private static final int NOT_IN_LIST = -1;
+
     private final LocalConfigManager<T> manager;
+    private final ConfigManager<?> listOwner;
 
     /**
      * Creates a manager for {@code instance}. Defaults and copies come from the no-argument
@@ -62,17 +67,18 @@ public final class InMemoryConfigManager<T> implements ConfigManager<T> {
      *                          no-argument constructor
      */
     public InMemoryConfigManager(T instance, Supplier<T> defaultFactory, Consumer<T> onSave) {
-        this(instance, defaultFactory, onSave, SLibGsonDefaults.create(builder -> {}));
+        this(instance, defaultFactory, onSave, SLibGsonDefaults.create(builder -> {}), null);
     }
 
     @SuppressWarnings("unchecked")
-    private InMemoryConfigManager(T instance, Supplier<T> defaultFactory, Consumer<T> onSave, Gson gson) {
+    private InMemoryConfigManager(T instance, Supplier<T> defaultFactory, Consumer<T> onSave, Gson gson, ConfigManager<?> listOwner) {
         Objects.requireNonNull(instance, "instance cannot be null");
         Class<T> type = (Class<T>) instance.getClass();
         if (defaultFactory != null) {
             LocalConfigManager.requireFreshInstances(type.getSimpleName(), type, defaultFactory);
         }
         this.manager = LocalConfigManager.inMemory(new InstanceProvider<>(instance, onSave), new OptionTree(type, defaultFactory, gson), defaultFactory);
+        this.listOwner = listOwner;
     }
 
     static <P, E> InMemoryConfigManager<E> forListElement(ConfigManager<P> owner, Function<P, List<E>> list, E element, Supplier<E> defaults) {
@@ -82,26 +88,33 @@ public final class InMemoryConfigManager<T> implements ConfigManager<T> {
         Objects.requireNonNull(defaults, "defaults cannot be null");
 
         int index = indexOf(list.apply(owner.get()), element);
-        if (index == ListElementWriter.NOT_IN_LIST) {
+        if (index == NOT_IN_LIST) {
             throw new IllegalArgumentException("The element to edit is not in the list of '" + owner.getName()
                     + "'; take it from get() after the last save, or use addListElement for a new one");
         }
-        return listElementManager(owner, list, index, element, defaults);
+        return ofListElement(ListElementLink.to(owner, list, index), element, defaults);
     }
 
     static <P, E> InMemoryConfigManager<E> forNewListElement(ConfigManager<P> owner, Function<P, List<E>> list, Supplier<E> defaults) {
         Objects.requireNonNull(owner, "owner cannot be null");
         Objects.requireNonNull(list, "list cannot be null");
         Objects.requireNonNull(defaults, "defaults cannot be null");
-        return listElementManager(owner, list, ListElementWriter.NOT_IN_LIST, newElement(owner, defaults), defaults);
+        return ofListElement(ListElementLink.toNew(owner, list), newElement(owner, defaults), defaults);
     }
 
-    private static <P, E> InMemoryConfigManager<E> listElementManager(ConfigManager<P> owner, Function<P, List<E>> list, int index, E initial, Supplier<E> defaults) {
-        ListElementWriter<P, E> writer = new ListElementWriter<>(owner, list, index);
-        InMemoryConfigManager<E> elementManager = new InMemoryConfigManager<>(newElement(owner, defaults), defaults, writer, owner.getOptionTree().gson());
+    @ApiStatus.Internal
+    public static <E> InMemoryConfigManager<E> ofListElement(ListElementLink<?, E> link, E initial, Supplier<E> defaults) {
+        ConfigManager<?> owner = link.owner();
+        ElementWriter<E> writer = new ElementWriter<>(link);
+        InMemoryConfigManager<E> elementManager = new InMemoryConfigManager<>(newElement(owner, defaults), defaults, writer, owner.getOptionTree().gson(), owner);
         elementManager.getOptionTree().copyAllValues(initial, elementManager.get());
         writer.elementManager = elementManager;
         return elementManager;
+    }
+
+    @ApiStatus.Internal
+    public Optional<ConfigManager<?>> listOwner() {
+        return Optional.ofNullable(listOwner);
     }
 
     private static <E> E newElement(ConfigManager<?> owner, Supplier<E> defaults) {
@@ -116,7 +129,7 @@ public final class InMemoryConfigManager<T> implements ConfigManager<T> {
         for (int i = 0; i < elements.size(); i++) {
             if (elements.get(i) == element) return i;
         }
-        return ListElementWriter.NOT_IN_LIST;
+        return NOT_IN_LIST;
     }
 
     @Override
@@ -159,44 +172,17 @@ public final class InMemoryConfigManager<T> implements ConfigManager<T> {
         return manager.onChange(listener);
     }
 
-    private static final class ListElementWriter<P, E> implements Consumer<E> {
-        private static final int NOT_IN_LIST = -1;
-
-        private final ConfigManager<P> owner;
-        private final Function<P, List<E>> list;
-        private int index;
+    private static final class ElementWriter<E> implements Consumer<E> {
+        private final ListElementLink<?, E> link;
         private InMemoryConfigManager<E> elementManager;
 
-        private ListElementWriter(ConfigManager<P> owner, Function<P, List<E>> list, int index) {
-            this.owner = owner;
-            this.list = list;
-            this.index = index;
+        private ElementWriter(ListElementLink<?, E> link) {
+            this.link = link;
         }
 
         @Override
         public void accept(E saved) {
-            E copy = elementManager.cloneConfig(saved);
-            if (index == NOT_IN_LIST) {
-                add(copy);
-            } else {
-                replace(copy);
-            }
-        }
-
-        private void add(E copy) {
-            int sizeBefore = list.apply(owner.get()).size();
-            owner.modify(config -> list.apply(config).add(copy));
-            if (list.apply(owner.get()).size() == sizeBefore + 1) index = sizeBefore;
-        }
-
-        private void replace(E copy) {
-            owner.modify(config -> {
-                List<E> elements = list.apply(config);
-                if (index >= elements.size()) {
-                    throw new IllegalStateException("The list of '" + owner.getName() + "' has " + elements.size() + " elements, cannot replace element " + index);
-                }
-                elements.set(index, copy);
-            });
+            link.write(elementManager.cloneConfig(saved));
         }
     }
 
