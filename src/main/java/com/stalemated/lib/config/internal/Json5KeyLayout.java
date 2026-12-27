@@ -67,17 +67,20 @@ final class Json5KeyLayout {
     }
 
     String jsonName(Field field) {
-        SerializedName serializedName = field.getAnnotation(SerializedName.class);
-        return serializedName != null ? serializedName.value() : namingStrategy.translateName(field);
+        return namesOf(field).get(0);
     }
 
     List<String> namesOf(Field field) {
-        List<String> names = new ArrayList<>();
-        names.add(jsonName(field));
+        return namesOf(field, namingStrategy);
+    }
+
+    static List<String> namesOf(Field field, FieldNamingStrategy namingStrategy) {
         SerializedName serializedName = field.getAnnotation(SerializedName.class);
-        if (serializedName != null) {
-            names.addAll(List.of(serializedName.alternate()));
-        }
+        if (serializedName == null) return List.of(namingStrategy.translateName(field));
+
+        List<String> names = new ArrayList<>();
+        names.add(serializedName.value());
+        names.addAll(List.of(serializedName.alternate()));
         return List.copyOf(names);
     }
 

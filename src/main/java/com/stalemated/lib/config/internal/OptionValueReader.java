@@ -2,28 +2,36 @@ package com.stalemated.lib.config.internal;
 
 import blue.endless.jankson.JsonArray;
 import blue.endless.jankson.JsonElement;
+import blue.endless.jankson.JsonNull;
 import blue.endless.jankson.JsonObject;
 import com.google.gson.Gson;
+import com.google.gson.JsonParser;
 import com.stalemated.lib.config.OptionInfo;
 import com.stalemated.lib.config.OptionTree;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 final class OptionValueReader {
 
+    static final String NULL_REJECTED = "cannot be null";
+
     private final Gson gson;
+    private final NestNulls nestNulls;
     private final Json5KeyLayout layout;
     private final Map<Class<?>, Map<String, Field>> fieldsByClass = new ConcurrentHashMap<>();
 
     OptionValueReader(Gson gson, Json5KeyLayout layout) {
         this.gson = gson;
+        this.nestNulls = new NestNulls(gson);
         this.layout = layout;
     }
 
@@ -72,6 +80,7 @@ final class OptionValueReader {
     }
 
     private Object readElement(ConfigNode template, Type elementType, String path, JsonElement raw, LoadReport report) {
+        if (raw instanceof JsonNull && !NestNulls.isAllowedAsEntry(template)) throw new InvalidConfigValueException(NULL_REJECTED);
         if (template instanceof OptionInfo container && (container.isCollection() || container.isMap())) {
             return readValue(container, elementType, path, raw, report);
         }
@@ -127,14 +136,23 @@ final class OptionValueReader {
     }
 
     private Object parseOrSalvage(ConfigNode template, Type elementType, String path, JsonElement raw, LoadReport report) {
+        if (!(template instanceof CategoryNode category) || !(raw instanceof JsonObject fields)) return parse(raw, elementType);
         try {
-            return parse(raw, elementType);
+            return parseWithoutNulls(category, elementType, path, fields, report);
         } catch (RuntimeException elementFailure) {
-            if (template instanceof CategoryNode category && raw instanceof JsonObject fields) {
-                return salvageFields(category, elementType, path, fields, elementFailure, report);
-            }
-            throw elementFailure;
+            return salvageFields(category, elementType, path, fields, elementFailure, report);
         }
+    }
+
+    private Object parseWithoutNulls(CategoryNode template, Type elementType, String path, JsonObject fields, LoadReport report) {
+        List<String> nullPaths = new ArrayList<>();
+        com.google.gson.JsonElement json = JsonParser.parseString(fields.toJson(false, false));
+        com.google.gson.JsonElement withoutNulls = nestNulls.removeFrom(json, template, path, nullPaths::add);
+        if (nullPaths.isEmpty()) return parse(fields, elementType);
+
+        Object element = gson.fromJson(withoutNulls.toString(), elementType);
+        nullPaths.forEach(nullPath -> report.reject(nullPath, JsonNull.INSTANCE, NULL_REJECTED));
+        return element;
     }
 
     private void reportUnknownKeys(ConfigNode template, String path, JsonElement raw, LoadReport report) {
@@ -176,7 +194,9 @@ final class OptionValueReader {
 
             String fieldPath = Json5KeyLayout.childPath(path, entry.getKey());
             try {
-                field.set(element, readValue(template.getChild(field.getName()), field.getGenericType(), fieldPath, entry.getValue(), fieldReport));
+                Object value = readValue(template.getChild(field.getName()), field.getGenericType(), fieldPath, entry.getValue(), fieldReport);
+                if (value == null && field.get(element) != null) throw new InvalidConfigValueException(NULL_REJECTED);
+                field.set(element, value);
             } catch (RuntimeException | IllegalAccessException e) {
                 fieldReport.reject(fieldPath, entry.getValue(), e);
             }

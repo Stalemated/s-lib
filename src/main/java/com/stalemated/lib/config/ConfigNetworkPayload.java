@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import com.stalemated.lib.config.internal.NestNulls;
 import com.stalemated.lib.config.internal.OptionChange;
 import com.stalemated.lib.config.network.SyncMode;
 import io.netty.buffer.Unpooled;
@@ -167,7 +168,9 @@ final class ConfigNetworkPayload {
         }
 
         try {
-            Object clamped = option.clampValue(tree.gson().fromJson(value.toString(), option.genericType()));
+            JsonElement withoutNulls = new NestNulls(tree.gson()).removeFrom(value, option, key,
+                    path -> LOGGER.warn("Ignored a remote null at '{}': a field keeps its default and an entry is removed", path));
+            Object clamped = option.clampValue(tree.gson().fromJson(withoutNulls.toString(), option.genericType()));
             if (tree.sameValue(option.getValue(current), clamped)) return Optional.empty();
             return Optional.of(new OptionChange(option, clamped));
         } catch (RuntimeException e) {

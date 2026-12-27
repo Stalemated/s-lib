@@ -110,7 +110,7 @@ public class Json5Serializer<T> implements ConfigSerializer<T> {
             Object fallback = option.getValue(instance);
             Object value = reader.read(option, path, raw, report);
             if (value == null && fallback != null) {
-                report.reject(path, raw, raw instanceof JsonNull ? "cannot be null" : "not a " + option.type().getSimpleName());
+                report.reject(path, raw, raw instanceof JsonNull ? OptionValueReader.NULL_REJECTED : "not a " + option.type().getSimpleName());
                 return;
             }
             option.setValue(instance, value);
